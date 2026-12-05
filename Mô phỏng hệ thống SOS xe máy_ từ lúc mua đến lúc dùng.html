@@ -1,0 +1,1678 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mô phỏng hệ thống SOS xe máy: từ lúc mua đến lúc dùng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--bg:#11100e;--card:#1c1b19;--card2:#171614;--line:#333230;--txt:#e6edf6;--mut:#8fa0b8;--ok:#4ade80;--warn:#fbbf24;--bad:#ef4444;--acc:#ffd400;--rel:#ff8a3d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+button{font-family:inherit}
+header.top{max-width:1240px;margin:0 auto;padding:14px 16px 4px}
+h1{font-size:19px;margin:0 0 4px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border:1px solid var(--warn);color:var(--warn);border-radius:999px;margin-left:6px;vertical-align:middle}
+.sub{color:var(--mut);font-size:13px;margin:0 0 10px}
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+.mode{background:var(--card);color:var(--txt);border:1px solid var(--line);padding:9px 16px;border-radius:10px;font-size:14px;cursor:pointer}
+.mode.on{border-color:var(--acc);color:var(--acc);background:rgba(255,212,0,.1)}
+main{max-width:1240px;margin:0 auto;padding:10px 16px 30px;display:grid;grid-template-columns:330px 330px 1fr;gap:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+.card h2{font-size:13px;margin:0 0 8px;color:var(--mut);font-weight:600;letter-spacing:.3px}
+#ctl,#sceneCard{grid-column:1/-1}
+@media(max-width:1000px){main{grid-template-columns:1fr 1fr}.side{grid-column:1/-1}}
+@media(max-width:700px){main{grid-template-columns:1fr}}
+/* ---- control card ---- */
+.phases{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.ph{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.ph.on{border-color:var(--acc);color:var(--acc);background:rgba(255,212,0,.1)}
+.ph.done{border-color:#3e3d3b;color:var(--ok)}
+.jbox{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+@media(max-width:700px){.jbox{grid-template-columns:1fr}}
+.jt{font-size:16px;font-weight:700;margin:0 0 3px}
+.jd{font-size:13.5px;color:#c4d0e2;margin:0}
+.jn{font-size:12px;color:var(--mut);margin-top:4px}
+.jbtns{display:flex;gap:8px;flex-wrap:wrap}
+.b{background:#292826;color:var(--txt);border:1px solid var(--line);padding:9px 14px;border-radius:9px;font-size:14px;cursor:pointer}
+.b:hover{border-color:var(--acc)}
+.b.pri{background:#0c4a6e;border-color:#0369a1}
+.b.go{background:#32312f;border-color:#166534}
+.b.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+.b.on{border-color:var(--acc);color:var(--acc);background:rgba(255,212,0,.1)}
+.b:disabled{opacity:.4;cursor:not-allowed}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.case{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;cursor:pointer;color:var(--txt);text-align:left}
+.case b{display:block;font-size:13px}
+.case span{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.case.on{border-color:var(--acc);background:rgba(255,212,0,.08)}
+.casebar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.casedesc{font-size:13px;color:#c4d0e2;margin:10px 0 0}
+/* ---- scene ---- */
+.viewbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:13px}
+.viewbar .mut{color:var(--mut)}
+.sep{width:1px;height:18px;background:var(--line);margin:0 4px}
+.viewbar .right{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.snd{font-size:12px;color:var(--mut);display:flex;gap:5px;align-items:center}
+#stageWrap{position:relative;width:100%;aspect-ratio:16/7;min-height:300px;border-radius:10px;overflow:hidden;background:#090806;touch-action:none}
+@media(max-width:700px){#stageWrap{aspect-ratio:4/3}}
+#scene3d,#scene2d{position:absolute;inset:0;display:none}
+#scene3d canvas{width:100%;height:100%;display:block;cursor:grab}
+#scene3d canvas:active{cursor:grabbing}
+#scene2d svg{width:100%;height:100%;display:block}
+.hintc{position:absolute;left:8px;bottom:6px;font-size:11px;color:#6b7c95;pointer-events:none;z-index:2}
+#hud{position:absolute;right:8px;top:8px;z-index:3;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:none}
+.hudc{background:rgba(8,12,20,.78);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:12px;min-width:150px}
+.hudc b{font-size:15px}
+.vbar{height:8px;background:#262523;border-radius:5px;position:relative;margin-top:4px;overflow:hidden}
+.vbar i{position:absolute;left:0;top:0;bottom:0;background:var(--ok);width:3%}
+.vbar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--bad);left:40%}
+#flash{position:absolute;inset:0;background:#ef4444;opacity:0;pointer-events:none;z-index:4;transition:opacity .5s}
+#stage{position:absolute;inset:0;display:none;z-index:5;background:radial-gradient(circle at 50% 40%,#232220,#0c0b09 75%);align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:10px}
+#stage svg{max-width:560px;width:90%;max-height:78%}
+#stage .cap{font-size:14px;color:#cfe0f5;margin-top:6px;max-width:640px}
+.banner{margin-top:8px;min-height:42px;font-size:14px;padding:8px 10px;border-radius:8px;background:var(--card2);border:1px solid var(--line)}
+.banner.warn{border-color:var(--warn);color:var(--warn)}
+.banner.bad{border-color:var(--bad);color:#fecaca}
+.banner.ok{border-color:var(--ok);color:var(--ok)}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.step{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mut);transition:.25s}
+.step.on{border-color:var(--acc);color:var(--acc);background:rgba(255,212,0,.08)}
+.step.done{border-color:#3e3d3b;color:var(--ok)}
+.step.bad.on{border-color:var(--bad);color:var(--bad);background:rgba(239,68,68,.1)}
+/* ---- chip ---- */
+.chiprow{display:flex;gap:14px;align-items:stretch;margin-top:10px;flex-wrap:wrap}
+.chipbox{display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.sosbtn{width:96px;height:96px;border:0;background:none;padding:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+.sosbtn svg{width:96px;height:96px;display:block}
+.sosbtn .core{fill:#3a1216;stroke:#7f1d1d;stroke-width:2;transition:.15s}
+.sosbtn.hint .core{animation:pulse 1.1s infinite}
+.sosbtn.hold .core{fill:#7f1d1d}
+.sosbtn:disabled{opacity:.45;cursor:not-allowed}
+@keyframes pulse{0%,100%{fill:#3a1216}50%{fill:#7f1d1d}}
+.sosbtn text{fill:#fecaca;font-size:14px;font-weight:700;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.chipinfo{font-size:13px;min-width:190px}
+.chipinfo b{display:block;font-size:14px}
+.chipinfo .mut{color:var(--mut)}
+.led{display:inline-block;width:11px;height:11px;border-radius:50%;background:#373634;margin-right:6px;vertical-align:middle}
+.led.g{background:#22c55e;box-shadow:0 0 8px #22c55e}
+.led.a{background:#fbbf24;box-shadow:0 0 10px #fbbf24;animation:blink 0.7s infinite}
+.led.r{background:#ef4444;box-shadow:0 0 8px #ef4444}
+@keyframes blink{50%{opacity:.25}}
+.chipbox.buzz{animation:buzz .5s}
+@keyframes buzz{0%,100%{transform:translate(0)}15%{transform:translate(-2px,1px)}30%{transform:translate(2px,-1px)}45%{transform:translate(-2px,0)}60%{transform:translate(2px,1px)}}
+.howto{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px;color:#c4d0e2;flex:1;min-width:230px}
+.howto b{color:var(--txt)}
+.howto div{margin:2px 0}
+/* ---- phones ---- */
+.phwrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+.phtitle{font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center}
+.phtitle small{color:var(--mut);font-weight:400}
+.phone{width:310px;max-width:100%;height:600px;background:#000;border:6px solid #2b2a28;border-radius:34px;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.phone.buzz{animation:buzz .5s 2}
+.phone .notch{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:84px;height:18px;background:#11100e;border-radius:12px;z-index:6}
+.sbar{display:flex;justify-content:space-between;padding:8px 18px 4px;font-size:11px;color:#c8d3e3;z-index:5;flex:none}
+.screen{flex:1;overflow:auto;padding:6px 12px 14px;scrollbar-width:thin;position:relative}
+.tabs{display:none;flex:none;border-top:1px solid #292826;background:#11100e}
+.tabs button{flex:1;background:none;border:0;color:var(--mut);padding:9px 2px;font-size:11.5px;cursor:pointer;position:relative}
+.tabs button.on{color:var(--rel)}
+.tabs i{position:absolute;top:3px;right:18%;background:var(--bad);color:#fff;border-radius:9px;font-size:10px;padding:0 5px;font-style:normal}
+.phone.broken .screen::after{content:"";position:absolute;inset:0;background:#000 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 0 L46 30 L20 44 L40 52 L30 80 L52 62 L75 100 M46 30 L78 22 M52 62 L90 50 M40 52 L8 64' stroke='%23778' fill='none' stroke-width='.8'/></svg>") center/cover;z-index:9}
+.a-h{font-size:17px;font-weight:700;margin:6px 0 2px}
+.a-s{font-size:12.5px;color:var(--mut);margin:0 0 10px}
+.fld{background:#191816;border:1px solid #2e2d2b;border-radius:10px;padding:7px 10px;margin-bottom:8px}
+.fld label{display:block;font-size:11px;color:var(--mut)}
+.fld input[type=text]{width:100%;background:none;border:0;color:var(--txt);font-size:14px;outline:none;padding:2px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:6px 0;border-bottom:1px dashed #2c2b29}
+.row:last-child{border-bottom:0}
+.row small{color:var(--mut);display:block;font-size:11px}
+.sw{width:38px;height:22px;border-radius:12px;background:#373634;position:relative;cursor:pointer;flex:none;border:0;padding:0}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:#16a34a}
+.sw.on::after{left:19px}
+.btnA{display:block;width:100%;border:0;border-radius:11px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;margin-top:8px;color:#fff;background:#0369a1}
+.btnA.g{background:#15803d}.btnA.r{background:#b91c1c}.btnA.v{background:#6d28d9}.btnA.o{background:#444341}
+.btnA:disabled{opacity:.45;cursor:not-allowed}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.pill.ok{border-color:#3e3d3b;color:var(--ok)}.pill.warn{border-color:#5b4a1a;color:var(--warn)}.pill.bad{border-color:#6b1f1f;color:#fca5a5}
+.rt{border:1px solid #2e2d2b;border-radius:12px;padding:8px 10px;margin-bottom:8px;cursor:pointer;background:#191816}
+.rt.on{border-color:var(--acc);background:rgba(255,212,0,.08)}
+.rt b{font-size:14px}.rt small{color:var(--mut);display:block;font-size:12px}
+.big{font-size:40px;font-weight:300;text-align:center;margin:4px 0;font-variant-numeric:tabular-nums}
+.big.red{color:#fca5a5}.big.amb{color:var(--warn)}
+.kvs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.kvs div{background:#191816;border:1px solid #2e2d2b;border-radius:10px;padding:6px 8px;font-size:11px;color:var(--mut)}
+.kvs b{display:block;font-size:15px;color:var(--txt)}
+.minimap{border-radius:10px;overflow:hidden;border:1px solid #2e2d2b;background:#090806;margin:6px 0}
+.minimap svg{display:block;width:100%;height:auto}
+.alertbox{border-radius:14px;padding:12px;margin:8px 0;text-align:center}
+.alertbox.amb{background:#2a2108;border:1px solid var(--warn)}
+.alertbox.red{background:#2a0f12;border:1px solid var(--bad)}
+.alertbox.grn{background:#1c1b19;border:1px solid #166534}
+.alertbox h3{margin:0 0 4px;font-size:16px}
+.alertbox p{margin:3px 0;font-size:13px}
+.pbar{height:7px;background:#262523;border-radius:5px;overflow:hidden;margin:8px 0}
+.pbar i{display:block;height:100%;width:0;background:var(--acc)}
+.feed{margin-top:6px}
+.fi{font-size:12px;padding:6px 8px;border-radius:9px;margin-bottom:5px;background:#191816;border:1px solid #2e2d2b}
+.fi.ok{border-color:#3e3d3b}.fi.warn{border-color:#5b4a1a}.fi.bad{border-color:#6b1f1f;background:#220e10}
+.fi b{display:block;font-size:12px}.fi small{color:var(--mut)}
+.sms{max-width:92%;background:#2c2b29;border-radius:14px 14px 14px 4px;padding:8px 10px;font-size:12.5px;margin:6px 0}
+.sms.bad{background:#3a1216;border:1px solid #7f1d1d}
+.sms small{display:block;color:var(--mut);font-size:10.5px;margin-top:3px}
+.rsos{position:absolute;inset:0;z-index:7;background:#1a0709;padding:34px 12px 12px;overflow:auto;display:none}
+.rsos.show{display:block}
+.rsos h3{color:#fecaca;margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--bad);animation:blink 1s infinite;flex:none}
+.rsos.show .shk{animation:shake .6s 2}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.wave{display:flex;align-items:center;gap:2px;height:28px;margin-top:4px}
+.wave i{display:block;width:3px;background:#f87171;border-radius:2px;height:6px}
+.toastR{position:absolute;left:8px;right:8px;top:30px;z-index:8;background:#2b2a28;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12px;display:none}
+.toastR b{display:block}
+/* ---- side ---- */
+.lnk{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px dashed #2c2b29}
+.lnk .st{font-weight:700}
+.st.ok{color:var(--ok)}.st.bad{color:#fca5a5}.st.warn{color:var(--warn)}.st.off{color:var(--mut)}
+#vibChart{width:100%;height:120px;display:block;background:#11100e;border-radius:8px;border:1px solid var(--line)}
+.log{max-height:230px;overflow:auto;font-size:12.5px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.log div{padding:3px 0;border-bottom:1px dashed #2c2b29}
+.log .t{color:var(--acc);margin-right:6px}
+.log .r{color:#fca5a5}.log .y{color:var(--warn)}.log .g{color:var(--ok)}
+.note{color:var(--mut);font-size:12px;margin:6px 0 0}
+.srv{font-size:13px;padding:6px 8px;border-radius:8px;background:var(--card2);border:1px solid var(--line);margin:8px 0}
+.hl{outline:3px solid #fbbf24!important;outline-offset:2px;animation:hlp 1s infinite}
+@keyframes hlp{50%{outline-color:transparent}}
+body{font-size:15px}
+.card h2{font-size:14px;color:#a9b8cf;letter-spacing:.5px;text-transform:uppercase}
+.phone{width:330px}.a-s{font-size:13px}.row{font-size:14px}
+.mode{font-size:15px;padding:10px 18px}.mode:disabled{opacity:.5}
+main{grid-template-columns:350px 350px 1fr}
+#stageWrap{aspect-ratio:16/8}
+.case b{font-size:14px}.case span{font-size:12.5px}
+.banner{font-size:15px;line-height:1.5}
+.ph{font-size:13px;padding:6px 12px}
+@media(max-width:1100px){main{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){main{grid-template-columns:1fr}.phone{width:100%;max-width:360px}}
+main{max-width:1560px!important;grid-template-columns:330px minmax(0,1fr) 330px!important;align-items:start}
+#ctl{grid-column:1/-1}#sceneCard{grid-column:auto}
+#stageWrap{aspect-ratio:3/2!important}
+.side{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.casedesc,.note{display:none}
+.phwrap{position:sticky;top:8px}
+.howto{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px}
+.howto .led{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+@media(max-width:1180px){main{grid-template-columns:1fr 1fr!important}#ctl{order:-2}#sceneCard{grid-column:1/-1;order:-1}.side{grid-template-columns:1fr}.phwrap{position:static}}
+@media(max-width:760px){main{grid-template-columns:1fr!important}}
+/* ===== PHONG CÁCH: biển báo đường + băng phản quang (đen / vàng) ===== */
+:root{--bg:#0d0d0d;--card:#161616;--card2:#101010;--line:#333;--txt:#f1efe6;--mut:#9b988c;--ok:#5ad05a;--warn:#ffb000;--bad:#ff4136;--acc:#ffd400;--rel:#ff8a3d}
+body{font-family:'IBM Plex Sans',system-ui,'Segoe UI',sans-serif}
+header.top{padding-top:22px;padding-bottom:12px}
+header.top::after{content:"";display:block;height:8px;margin-top:14px;background:repeating-linear-gradient(-45deg,var(--acc) 0 14px,#0d0d0d 14px 28px)}
+h1{font:800 36px/1 'Barlow Condensed',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0 0 12px}
+h1 #appName{background:var(--acc);color:#0d0d0d;padding:0 10px;margin-right:10px}
+.tag{border:0!important;background:none!important;color:var(--mut)!important;font:500 12px 'IBM Plex Mono',monospace;letter-spacing:.12em;padding:0!important;margin-left:6px}
+.card{border-radius:2px!important}
+.card h2{font:700 15px 'Barlow Condensed',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:var(--acc)}
+.mode,.b,.case,.ph,.banner,.chipbox,.howto,.jbox,.steps span,.steps>*,.casebar,.srv,.lnk .st,#stageWrap,.fi,.row,.rt{border-radius:2px!important}
+.mode,.b{font:600 14px 'Barlow Condensed',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.07em}
+.mode{padding:10px 20px;border:1px solid #4a4a4a}
+.mode.on,.b.on,.b.go,.b.pri{background:var(--acc)!important;color:#111!important;border-color:var(--acc)!important}
+.ph{font:500 12px 'IBM Plex Mono',monospace;border-radius:0!important}
+.ph.on{background:var(--acc);color:#111;border-color:var(--acc)}
+.case{border:1px solid #3a3a3a}.case b{font:700 16px 'Barlow Condensed',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.case.on{border-color:var(--acc)!important;background:#1d1b0a!important}
+.banner{border-left:4px solid var(--acc);border-radius:0!important;font-weight:500}
+.hudc,.log,.log .t,.lnk .st{font-family:'IBM Plex Mono',monospace}
+.hudc b{font:700 22px 'Barlow Condensed',sans-serif}
+.phtitle{font:700 15px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.08em}
+.phone{border-color:#2a2a2a!important}
+.geo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0;font-size:13px;color:var(--mut)}
+.geo select,.geo input{background:#161616;color:var(--txt);border:1px solid #444;border-radius:2px;padding:6px 8px;font:13px 'IBM Plex Sans',sans-serif}
+.geo input{width:170px}.geo [hidden]{display:none!important}
+#stageWrap{isolation:isolate}
+#sceneReal{position:absolute;inset:0;display:none;background:#0d0d0d}
+#hud,#flash,#stage{z-index:1200}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0d0d0d;color:var(--acc);font:700 22px 'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase;z-index:9999}
+.rlab{transform:translate(-50%,-50%);white-space:nowrap;font:600 12px 'IBM Plex Sans',sans-serif;background:#0d0d0dcc;color:#f1efe6;border:1px solid #666;padding:1px 6px;border-radius:2px}
+.rlab.zone{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
+.rlab.warn{border-color:var(--warn);color:var(--warn)}.rlab.bad{border-color:var(--bad);color:#ff8a82}.rlab.st{border-color:#7a7a7a;color:#bbb}
+.rmk{width:26px;height:26px;display:flex;align-items:center;justify-content:center}
+.rmk b{display:block;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:26px solid var(--acc);filter:drop-shadow(0 0 3px #000)}
+.rmk.thief b{border-bottom-color:var(--bad)}.rmk b.down{border-bottom-color:var(--bad);opacity:.8}
+.leaflet-container{font-family:'IBM Plex Sans',sans-serif;background:#0d0d0d}
+.phtitle{min-height:42px;align-items:flex-start;flex-wrap:wrap}.phtitle small{display:block;width:100%;font:400 12px 'IBM Plex Sans',sans-serif;text-transform:none;letter-spacing:0}
+
+#sceneSide{position:absolute;inset:0;display:none;background:#0d0c0a}
+#sceneSide svg{width:100%;height:100%;display:block}
+.tw{animation:tw 3.2s ease-in-out infinite}@keyframes tw{50%{opacity:.15}}
+.flick{animation:fl 2s steps(1) infinite}@keyframes fl{0%{opacity:1}40%{opacity:.25}46%{opacity:1}70%{opacity:.5}74%{opacity:1}}
+
+</style>
+</head>
+<body>
+
+<div id="loading">Đang tải…</div>
+<header class="top">
+  <h1><span id="appName">WAOsafe</span> · Mô phỏng hệ thống SOS xe máy <span class="tag">MÔ PHỎNG</span></h1>
+  
+  <nav class="modes">
+    <button class="mode on" data-mode="journey">Hành trình từ đầu (5 giai đoạn)</button>
+    <button class="mode" data-mode="case">Các tình huống</button>
+  </nav>
+  <div class="geo"><span>Bản đồ</span><select id="geoSel"><option value="">Sơ đồ mẫu</option><option value="hcm">TP.HCM · Bến Thành → Bách Khoa</option><option value="hn">Hà Nội · Hồ Gươm → ĐH Bách khoa</option><option value="custom">Tự nhập tọa độ</option></select><span id="geoCustom" hidden><input id="geoW" placeholder="Chỗ làm: 10.7725,106.6981"><input id="geoH" placeholder="Nhà: 10.7721,106.6602"></span><button class="b sm" id="geoGo">Áp dụng</button><span id="geoMsg"></span></div>
+</header>
+
+<main>
+  <section class="card" id="ctl"></section>
+
+  <div class="phwrap">
+    <div class="phtitle">App người lái <small id="uWho">(Mai)</small></div>
+    <div class="phone" id="uphone"><div class="notch"></div>
+      <div class="sbar"><span id="uTime">21:29</span><span>4G 76%</span></div>
+      <div class="screen" id="uScreen"></div>
+    </div>
+  </div>
+
+  <section class="card" id="sceneCard">
+    <div class="viewbar">
+      <span class="mut">Chế độ xem:</span>
+      <button class="b sm on" id="v3d">Cảnh 3D</button>
+      <button class="b sm" id="v2d">Sơ đồ 2D</button>
+      <button class="b sm" id="vreal" style="display:none">Đường phố thật</button>
+      <span class="sep"></span>
+      <span id="camBar">
+        <button class="b sm on" data-cam="chase">Sau xe</button>
+        <button class="b sm" data-cam="side">Bên hông</button>
+        <button class="b sm" data-cam="act">Cảnh hành động</button>
+        <button class="b sm" data-cam="chip">Cận cảnh chip</button>
+        <button class="b sm" data-cam="map">Toàn cảnh</button>
+      </span>
+      <span id="realBar" style="display:none"><button class="b sm" data-real="follow">Theo xe</button><button class="b sm on" data-real="fit">Toàn tuyến</button></span>
+      <span class="right">
+        <button class="b sm" id="btnPause">Tạm dừng</button>
+        <button class="b sm" id="btnFF">Tua nhanh đếm ngược</button>
+        <button class="b sm" id="btnReset">Làm lại</button>
+        <label class="snd"><input type="checkbox" id="snd" checked> Âm thanh</label>
+      </span>
+    </div>
+    <div id="stageWrap">
+      <div id="scene3d"><div class="hintc">Kéo để xoay • bấm đúp để đặt lại góc nhìn</div></div>
+      <div id="scene2d"></div>
+      <div id="sceneReal"></div>
+      <div id="hud">
+        <div class="hudc">Tốc độ <b id="hSpd">0</b> km/h<br>Đếm ngược <b id="hEta">--:--</b></div>
+        <div class="hudc">Rung chấn <b id="hVib">0.0</b> g <span style="color:var(--mut)">(ngưỡng <span id="hThr">2.5</span> g)</span>
+          <div class="vbar"><i id="hVibBar"></i><u id="hThrMark"></u></div></div>
+      </div>
+      <div id="flash"></div>
+      <div id="stage"></div>
+    </div>
+    <div class="banner" id="banner">Chọn một chế độ ở trên để bắt đầu.</div>
+    <div class="steps" id="steps"></div>
+    <div class="chiprow">
+      <div class="chipbox" id="chipbox">
+        <button class="sosbtn" id="chipbtn" aria-label="Nút khẩn cấp trên chip" disabled>
+          <svg viewBox="0 0 96 96">
+            <circle cx="48" cy="48" r="42" fill="none" stroke="#373634" stroke-width="6"/>
+            <circle id="ring" cx="48" cy="48" r="42" fill="none" stroke="#ef4444" stroke-width="6" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9" transform="rotate(-90 48 48)"/>
+            <circle class="core" cx="48" cy="48" r="31"/>
+            <text x="48" y="48">SOS</text>
+          </svg>
+        </button>
+        <div class="chipinfo">
+          <b>Chip gắn đầu xe</b>
+          <span><i class="led" id="led"></i><span id="chipState">Chưa bật</span></span><br>
+          <span class="mut" id="chipTxt">Nhấn giữ 3 giây = SOS im lặng</span>
+        </div>
+      </div>
+      <div class="howto"><span><b>Giữ 3s</b> = SOS</span><span><b>Nhấn đúp</b> = an toàn</span><span><i class="led" style="background:#22c55e"></i>giám sát</span><span><i class="led" style="background:#fbbf24"></i>quá giờ</span></div>
+    </div>
+  </section>
+  <div class="phwrap">
+    <div class="phtitle" style="color:var(--rel)">App người thân <small id="rWho">(Mẹ Lan, được cấp quyền)</small></div>
+    <div class="phone" id="rphone"><div class="notch"></div>
+      <div class="sbar"><span id="rTime">21:29</span><span>91%</span></div>
+      <div class="toastR" id="rToast"></div>
+      <div class="screen" id="rScreen"></div>
+      <div class="rsos" id="rSos"></div>
+      <div class="tabs" id="rTabs">
+        <button data-tab="live" class="on">Theo dõi</button>
+        <button data-tab="sms">SMS<i id="smsBadge" style="display:none">0</i></button>
+        <button data-tab="store">Lưu trữ</button>
+      </div>
+    </div>
+  </div>
+
+
+  <aside class="card side"><div class="sc1">
+    <h2>HỆ THỐNG ĐÁM MÂY (CLOUD) VÀ KẾT NỐI</h2>
+    <div class="lnk"><span>Chip ↔ điện thoại (Bluetooth)</span><span class="st off" id="lnkBle">chưa ghép</span></div>
+    <div class="lnk"><span>Chip → Cloud (SIM 4G riêng)</span><span class="st off" id="lnkChip">tắt</span></div>
+    <div class="lnk"><span>Điện thoại → Cloud (4G)</span><span class="st off" id="lnkPhone">tắt</span></div>
+    <div class="lnk"><span>Gói dữ liệu cuối nhận được</span><span class="st off" id="lastBeat">--</span></div>
+    <div class="srv" id="srvState">Máy chủ: chưa có chuyến đi.</div>
+    <h2>BIỂU ĐỒ RUNG CHẤN (CHIP, 10 GIÂY GẦN NHẤT)</h2>
+    <canvas id="vibChart" width="520" height="120"></canvas>
+</div><div class="sc2">
+    <h2>NHẬT KÝ HỆ THỐNG</h2>
+    <div class="log" id="log"><div><span class="t">--</span>Chờ bắt đầu.</div></div></div>
+  </aside>
+</main>
+
+<script>
+window.__main=function(GEO){
+'use strict';
+/* ===== 1. HẰNG SỐ & TIỆN ÍCH ===== */
+const $=id=>document.getElementById(id);
+const RATE=18, CRUISE=20, THR=2.5, HOLD_MS=3000, CANCEL={c:1};
+const TURBO=+(new URLSearchParams(location.search).get('turbo'))||1;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, pad=n=>String(n).padStart(2,'0');
+const hm=s=>{s=Math.floor(s)%86400;return pad(Math.floor(s/3600))+':'+pad(Math.floor(s/60)%60)};
+const hms=s=>hm(s)+':'+pad(Math.floor(s)%60);
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return pad(Math.floor(s/60))+':'+pad(s%60)};
+
+/* ===== 2. TUYẾN ĐƯỜNG ===== */
+const SEG={A:[[[70,360],[200,440],[470,440],[540,340]],[[540,340],[610,240],[650,170],[735,140]]],
+           B:[[[70,360],[200,360],[230,250],[370,245]],[[370,245],[510,240],[560,170],[735,140]]]};
+const RT={};const MPU=GEO?GEO.mpu:8;
+function bz(c,t){const u=1-t;return [u*u*u*c[0][0]+3*u*u*t*c[1][0]+3*u*t*t*c[2][0]+t*t*t*c[3][0],u*u*u*c[0][1]+3*u*u*t*c[1][1]+3*u*t*t*c[2][1]+t*t*t*c[3][1]];}
+['A','B'].forEach(k=>{
+  if(GEO){RT[k]={pts:GEO[k].pts,len:GEO[k].len,d:GEO[k].d};return;}
+  const pts=[];let cum=0,prev=null;
+  SEG[k].forEach((c,si)=>{for(let i=(si?1:0);i<=300;i++){const p=bz(c,i/300);if(prev)cum+=Math.hypot(p[0]-prev[0],p[1]-prev[1]);pts.push([p[0],p[1],cum]);prev=p;}});
+  RT[k]={pts:pts,len:cum,d:'M'+SEG[k][0][0].join(' ')+SEG[k].map(c=>' C'+c[1].join(' ')+' '+c[2].join(' ')+' '+c[3].join(' ')).join('')};
+});
+function pos(k,s){const P=RT[k].pts;s=clamp(s,0,RT[k].len);let lo=0,hi=P.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(P[m][2]<=s)lo=m;else hi=m;}
+  const a=P[lo],b=P[hi],t=(b[2]-a[2])>0?(s-a[2])/(b[2]-a[2]):0;return {x:lerp(a[0],b[0],t),y:lerp(a[1],b[1],t)};}
+function head(k,s){s=Math.min(s,RT[k].len-4);const a=pos(k,s),b=pos(k,s+3);return Math.atan2(b.y-a.y,b.x-a.x);}
+function placeAt(k,s,lat){const p=pos(k,s),h=head(k,s);return {x:p.x-Math.sin(h)*lat,y:p.y+Math.cos(h)*lat,h:h};}
+const MAN=RT.B.len*.30, ATT=RT.B.len*.56, JAM=RT.A.len*.46;
+const ZONES={home:{n:'Nhà',x:735,y:140},work:{n:'Chỗ làm',x:70,y:360},school:{n:'Trường',x:215,y:105}};
+const STATIONS=[{n:'Trạm y tế phường (giả lập)',x:600,y:150},{n:'Công an phường (giả lập)',x:300,y:330},{n:'Trạm cấp cứu 115 (giả lập)',x:140,y:300}];
+if(GEO){Object.assign(ZONES.home,GEO.home);Object.assign(ZONES.work,GEO.work);Object.assign(ZONES.school,GEO.school);GEO.stations.forEach((q,i)=>Object.assign(STATIONS[i],q));}
+function info(k){const len=RT[k].len,eta=len*(RATE/CRUISE);return {len:len,km:(len*MPU/1000),eta:eta,min:Math.ceil(eta/60),deadline:Math.ceil(eta/60)*60+120};}
+function gps(p){if(GEO){const q=GEO.toLL(p.x,p.y);return q[0].toFixed(5)+', '+q[1].toFixed(5);}return (10.8+(480-p.y)*0.00018).toFixed(5)+', '+(106.7+p.x*0.00022).toFixed(5);}
+
+/* ===== 3. TRẠNG THÁI ===== */
+let MODE='journey', stageRes=null;
+let S=null, GEN=0, paused=false, autoFlag=true, curCase=null, need=null, lastT=0;
+function fresh(){return{clock:21*3600+29*60,route:'A',s:0,speed:0,target:0,cruise:false,stopAt:null,decel:40,
+  trip:false,arrived:false,left:0,deadline:0,overdue:false,grace:0,boost:1,
+  vib:.3,spike:0,peak:0,hist:[],bump:0,fall:0,fallDir:1,crash:0,
+  chip:{on:false,alive:true,led:'off',buzz:0},phone:{alive:true,cracked:false},thief:{mode:'off',s:0,lat:0},
+  cloud:{last:null,acc:0,buf:[],hist:[],lost:false,handled:false,longDone:false},sos:null,ask:null,impact:false,hold:null,
+  u:MODE==='journey'?'idle':'home',rs:MODE==='journey'?'idle':'live',tab:'live',sms:[],feed:[],dest:'home',allow:true,jam:false,rdisp:0,smsNew:0,confirmed:false,tunnelOn:false,net:true,idle:0,mount:MODE==='journey'?0:1,decals:MODE!=='journey',dl:0,dlRun:false,authTab:'reg',perm:{loc:true,notif:true,ble:true},pairStep:'scan',shareLoc:true,zones:{home:false,work:false,school:false},testDone:false,rAuth:'reg',rcode:false,rperm:{sms:true,loud:true,loc:true}};}
+S=fresh();
+
+/* ===== 4. BỘ HẸN GIỜ (cho kịch bản tuyến tính) ===== */
+const waiters=[];
+function sleep(ms){return new Promise((res,rej)=>waiters.push({left:ms,res:res,rej:rej}));}
+function until(fn,maxMs){return new Promise((res,rej)=>waiters.push({fn:fn,left:maxMs==null?Infinity:maxMs,res:res,rej:rej}));}
+function tickWaiters(ms){for(let i=waiters.length-1;i>=0;i--){const w=waiters[i];
+  if(w.fn){if(w.fn()){waiters.splice(i,1);w.res(true);continue;}w.left-=ms;if(w.left<=0){waiters.splice(i,1);w.res(false);}}
+  else{w.left-=ms;if(w.left<=0){waiters.splice(i,1);w.res();}}}}
+function cancelAll(){GEN++;waiters.splice(0).forEach(w=>w.rej(CANCEL));if(need){const n=need;need=null;n.rej(CANCEL);}}
+function run(fn){const g=GEN;fn().catch(e=>{if(e!==CANCEL)console.error(e);});}
+const autoOn=()=>autoFlag;
+function userAct(name,autoMs,autoFn){return new Promise((res,rej)=>{need={name:name,res:res,rej:rej};hl();
+  if(autoOn())sleep(autoMs).then(()=>{if(need&&need.name===name)(autoFn||(()=>doAct(name,{dataset:{}})))();}).catch(()=>{});});}
+function perform(name){if(!need||need.name!==name)return false;const n=need;need=null;hl();n.res();return true;}
+function hl(){document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));if(!need)return;
+  document.querySelectorAll('[data-act="'+need.name+'"]').forEach(e=>e.classList.add('hl'));
+  if(need.name==='hold'||need.name==='dbl')$('chipbtn').classList.add('hl');}
+
+/* ===== 5. NHẬT KÝ, ÂM THANH, BANNER ===== */
+function log(msg,cls){const d=document.createElement('div');d.innerHTML='<span class="t">'+hms(S.clock)+'</span><span class="'+(cls||'')+'">'+nm(msg)+'</span>';const b=$('log');b.appendChild(d);b.scrollTop=b.scrollHeight;}
+function short(t,n){const ss=String(t).split(/(?<=[.!?…])\s+/);let o='';for(const x of ss){if(o&&(o+' '+x).length>n)break;o=o?o+' '+x:x;}return o;}
+function banner(t,c){const b=$('banner');b.textContent=short(nm(t),110);b.title=nm(t);b.className='banner '+(c||'');}
+function beep(n,f){if(!$('snd').checked)return;try{const ac=new (window.AudioContext||window.webkitAudioContext)();
+  for(let i=0;i<(n||3);i++){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f||880;g.gain.value=.07;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+i*.35);o.stop(ac.currentTime+i*.35+.2);}}catch(e){}}
+function setSteps(arr){S.steps=arr;$('steps').innerHTML=arr.map((t,i)=>'<span class="step" data-i="'+i+'">'+(i+1)+'. '+nm(t)+'</span>').join('');}
+function step(i,bad){document.querySelectorAll('#steps .step').forEach(e=>{const k=+e.dataset.i;e.classList.toggle('on',k===i);e.classList.toggle('bad',!!bad&&k===i);e.classList.toggle('done',k<i);});}
+
+/* ===== 6. CHIP ===== */
+function ledSet(c){S.chip.led=c;}
+function startHold(auto){if(S.hold||S.sos||!S.chip.on||!S.chip.alive)return;S.hold={ms:0,auto:!!auto};log('Người lái bắt đầu nhấn giữ nút chip...');}
+function cancelHold(){if(!S.hold||S.hold.auto)return;S.hold=null;$('chipTxt').textContent='Nhả sớm → không gửi (chống bấm nhầm)';log('Nhả nút trước 3 giây: bỏ qua, không gửi SOS (chống bấm nhầm).');}
+function onHoldDone(){S.hold=null;if(S.u==='test'&&!S.trip)testSOS();else if(S.trip&&!S.sos)sendSOS('manual');perform('hold');}
+function onDbl(){S.tapAt=performance.now();if(S.ask){imOk();return;}if(S.overdue){extend();perform('dbl');}else if(need&&need.name==='dbl')perform('dbl');}
+function chipBuzz(){S.chip.buzz=1;const b=$('chipbox');b.classList.remove('buzz');void b.offsetWidth;b.classList.add('buzz');}
+
+/* ===== 7. CHUYẾN ĐI, ĐẾN HẠN, GIA HẠN ===== */
+function startTrip(){const I=info(S.route);S.trip=true;S.arrived=false;S.deadline=I.deadline;S.left=I.deadline;S.chip.on=true;ledSet('g');S.cruise=true;S.cloud.acc=1;
+  log('Chip nhận ETA từ app: '+I.min+' phút (+2 phút dự phòng) → bắt đầu đếm ngược '+mmss(S.left)+'. Chip tự bật chế độ giám sát.','g');
+  addFeed('ok','Mai đã bắt đầu di chuyển','Tuyến '+S.route+' · dự kiến đến lúc '+hm(S.clock+I.eta));addSms('start','[WAOsafe] Mai đã bắt đầu di chuyển về Nhà. Dự kiến đến lúc '+hm(S.clock+I.eta)+'.');
+  setU('trip');}
+function onOverdue(){S.overdue=true;S.grace=25;ledSet('a');beep(2,660);
+  log('Quá giờ dự kiến: app báo quá độ, chip sáng đèn vàng nháy.','y');setU('overdue');
+  banner('Đã quá giờ dự kiến. Chip sáng đèn vàng. Nhấn đúp chip (hoặc bấm “Gia hạn”) để báo bạn vẫn ổn.','warn');}
+function extend(){if(!S.overdue)return;S.overdue=false;S.left+=900;S.grace=0;ledSet('g');S.deadline+=900;
+  log('Nhấn đúp chip → gia hạn thêm 15 phút. Hệ thống tự báo người thân.','g');addFeed('warn','Mai đã gia hạn thêm 15 phút','Về trễ hơn dự kiến, vẫn đang di chuyển');
+  addSms('extend','[WAOsafe] Mai đã gia hạn thêm 15 phút (về trễ hơn dự kiến). Vẫn đang theo dõi.');setU('trip');
+  banner('Đã gia hạn 15 phút. Người thân nhận thông báo “đã gia hạn”.','ok');}
+function onArrive(){S.trip=false;S.arrived=true;S.cruise=false;S.overdue=false;ledSet('off');
+  log('Xe vào vùng an toàn (Nhà) và dừng hẳn → tự động kết thúc chuyến đi.','g');setU('arrive');
+  addFeed('ok','Mai đã về an toàn','Đã đến Nhà · phiên theo dõi đã ngắt');addSms('arrive','[WAOsafe] Mai đã về nhà an toàn lúc '+hm(S.clock)+'. Phiên theo dõi đã kết thúc.');
+  banner('Đã đến nơi an toàn, hệ thống tự ngắt phiên theo dõi.','ok');}
+
+/* ===== 8. RUNG CHẤN, VA ĐẬP, HỎI “BẠN ỔN CHỨ?”, SOS ===== */
+function checkImpact(){if(!S.trip||S.impact||S.vib<THR)return;if(S.softUntil&&performance.now()<S.softUntil&&!S.fall){if(S.soft){S.soft=0;S.peak=Math.max(S.peak,S.vib);log('Rung '+S.vib.toFixed(1)+' g vượt ngưỡng nhưng thân xe thẳng và vẫn chạy → coi là ổ gà, không báo.','y');}return;}S.impact=true;if(S.drive&&S.stat)S.stat.ask++;
+  log('Rung chấn '+S.vib.toFixed(1)+' g VƯỢT ngưỡng '+THR.toFixed(1)+' g → ghi nhận va đập/ngã xe.','r');
+  banner('Độ rung chấn đã vượt ngưỡng!','bad');
+  S.lastImpact={v:S.vib,t:performance.now()};doBeat();if(S.phone.alive&&!S.sos)startAsk('vib');}
+function startAsk(kind){S.ask={left:30,kind:kind||'vib'};log('App rung mạnh hỏi “Bạn ổn chứ?” – chờ phản hồi 30 giây.','y');setU('ask');beep(3,700);const p=$('uphone');p.classList.remove('buzz');void p.offsetWidth;p.classList.add('buzz');}
+function imOk(){if(!S.ask)return;S.ask=null;S.impact=false;S.idle=-300;log('Người lái bấm “Tôi an toàn” → hủy báo động.','g');addFeed('ok','Mai xác nhận an toàn','Sau cảnh báo rung chấn');setU('trip');banner('Người lái bấm “Tôi an toàn”: không gửi SOS.','ok');perform('imok');}
+const SOSK={manual:{h:'SOS KHẨN CẤP',cause:'Người lái nhấn giữ nút chip 3 giây (SOS im lặng).',st:'Có thể đang bị đe dọa. Không còi, không đèn trên xe.'},
+  auto:{h:'SOS TỰ ĐỘNG',cause:'Rung chấn vượt ngưỡng và người lái không bấm “Tôi an toàn” trong 30 giây.',st:'Nghi ngã xe hoặc bị va chạm mạnh, người lái có thể bất tỉnh.'},
+  late:{h:'SOS QUÁ GIỜ',cause:'Quá giờ dự kiến và người lái không phản hồi.',st:'Chưa rõ tình trạng. Cần liên lạc ngay.'},
+  idle:{h:'SOS DỪNG LÂU',cause:'Xe dừng quá lâu ở nơi vắng và người lái không phản hồi “Bạn ổn chứ?”.',st:'Có thể xe hỏng, bị chặn đường hoặc người lái gặp nạn.'},
+  failsafe:{h:'SOS DỰ PHÒNG (FAIL-SAFE)',cause:'Chip và điện thoại mất kết nối đột ngột ngay sau cú va đập mạnh.',st:'Nghi thiết bị bị đập vỡ hoặc tai nạn nghiêm trọng. Dùng vị trí và dữ liệu cuối cùng nhận được.'}};
+function sendSOS(kind){if(S.sos)return;const l=S.cloud.last,fs=kind==='failsafe'&&l,p=fs?pos(l.route,l.s):pos(S.route,S.s);S.sos={kind:kind,t:fs?l.t:S.clock,s:fs?l.s:S.s,gps:gps(p),vib:fs?l.vib:S.peak};S.ask=null;S.overdue=false;
+  if(kind==='manual'){chipBuzz();$('chipTxt').textContent='Đã gửi SOS im lặng (chip rung nhẹ xác nhận)';}
+  setU('sent');log('GỬI SOS ('+kind+'): SMS kèm tọa độ '+S.sos.gps+' tới Mẹ Lan.','r');
+  banner(kind==='manual'?'Đã gửi SOS im lặng. Trên xe không có còi hay đèn nào để kẻ xấu phát hiện.':'Hệ thống tự động gửi SOS cho người thân.','ok');
+  addSms('sos','[WAOsafe] '+SOSK[kind].h+': Mai đang gặp nguy hiểm! '+SOSK[kind].cause+' Vị trí '+S.sos.gps+'. Xem trực tiếp: saferide.vn/t/8F3K');
+  addFeed('bad',SOSK[kind].h,SOSK[kind].st);showSos();step(4,true);}
+function addFeed(c,t,sub){S.feed.unshift({c:c,t:t,sub:sub,at:S.clock});renderR();}
+function addSms(kind,text){S.sms.push({kind:kind,text:text,at:S.clock});if(S.tab!=='sms')S.smsNew++;renderR();
+  const t=$('rToast');t.innerHTML='<b>WAOsafe</b>'+nm(text.slice(0,110)+(text.length>110?'…':''));t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3500);}
+
+/* ===== 9. MÔ PHỎNG THEO THỜI GIAN ===== */
+function stepWorld(dt){
+  const simDt=dt*RATE*S.boost;S.clock+=simDt;
+  S.net=!(S.tunnelOn&&S.route==='A'&&S.s>=TUN0&&S.s<=TUN1);
+  if(S.dlRun){S.dl=Math.min(1,S.dl+dt*.55);if(S.dl>=1){S.dlRun=false;setU('welcome');perform('dl');}else{const bb=$('dlBar');if(bb)bb.style.width=Math.round(S.dl*100)+'%';}}
+  if(S.trip&&!S.arrived&&!S.sos&&!S.ask&&S.route==='B'&&S.speed<.3&&S.s>30&&S.phone.alive&&S.chip.alive){S.idle+=simDt;if(S.idle>=180)startAsk('idle');}else if(S.speed>=.3)S.idle=0;
+  if(S.trip&&!S.arrived){S.left-=simDt;if(S.left<=0&&!S.overdue&&!S.sos)onOverdue();}
+  if(S.overdue&&!S.sos){S.grace-=dt;if(S.grace<=0)sendSOS('late');}
+  if(S.ask&&!S.sos){S.ask.left-=dt*3;if(S.ask.left<=0)sendSOS(S.ask.kind==='idle'?'idle':'auto');}
+  if(S.hold){S.hold.ms+=dt*1000;if(S.hold.ms>=HOLD_MS)onHoldDone();}
+  // chuyển động
+  const L=RT[S.route].len;
+  if(S.cruise){let t=CRUISE;const rem=L-S.s;if(rem<60)t=Math.max(0,CRUISE*(rem-6)/54);if(rem<=6)t=0;
+    if(S.route==='B'&&S.s>MAN-45&&S.s<MAN+8)t=Math.min(t,9);
+    if(S.stopAt!=null){const d=S.stopAt-S.s;t=Math.min(t,d<40?CRUISE*Math.max(0,d)/40:CRUISE);if(d<=.5)t=0;}S.target=t;}
+  if(S.drive)driveInput(dt);
+  const acc=S.target<S.speed?S.decel:25;S.speed+=clamp(S.target-S.speed,-acc*dt,25*dt);if(S.speed<.05&&S.target===0)S.speed=0;
+  const prev=S.s;S.s=Math.min(L-3,S.s+S.speed*dt);
+  if(S.route==='B'&&prev<MAN&&S.s>=MAN&&S.speed>3){S.spike=(1.3+Math.random()*.5)*(S.drive?Math.pow(S.speed/CRUISE,1.6):1);S.bump=1;
+    if(S.drive&&S.stat)S.stat.pot++;
+    log('Xe qua nắp cống: rung '+(0.3+S.spike).toFixed(1)+' g '+(.3+S.spike<THR?'< ngưỡng '+THR.toFixed(1)+' g → bộ lọc bỏ qua, KHÔNG báo.':'≥ ngưỡng → chip hỏi “Bạn ổn chứ?”.'),'y');}
+  if(S.trip&&!S.arrived&&S.s>=L-9&&S.speed<.5)onArrive();
+  // rung chấn
+  S.spike*=Math.pow(.002,dt);S.bump=Math.max(0,S.bump-dt*1.3);
+  S.vib=.22+Math.random()*.18*(S.speed/CRUISE+.2)+S.spike;S.peak=Math.max(S.peak,S.vib);
+  const now=performance.now();S.hist.push({t:now,v:S.vib});while(S.hist.length&&now-S.hist[0].t>10000)S.hist.shift();
+  checkImpact();
+  // ngã xe
+  if(S.fall>0&&S.fall<1)S.fall=Math.min(1,S.fall+dt*2.2);
+  S.crash=Math.max(0,S.crash-dt);
+  // kẻ phạm tội
+  const th=S.thief;
+  if(th.mode==='follow'){const gap=S.s-th.s;th.s+=(gap>26?CRUISE*2.6:S.speed)*dt;th.s=Math.min(th.s,S.s-26);th.lat=lerp(th.lat,(S.lat||0)-2,dt*2);th.lean=0;}
+  else if(th.mode==='attack'||th.mode==='close'){
+    th.s+=Math.max(S.speed*1.5,CRUISE*1.8)*dt;if(th.s>S.s-1.2)th.s=S.s-1.2;
+    th.lat=lerp(th.lat,(S.lat||0)+(th.mode==='attack'?-6:-2.6),dt*2.5);
+    if(th.mode==='attack'&&S.s-th.s<=1.5&&th.lat-(S.lat||0)<-5.2){th.mode='kick';th.k=0;}}
+  else if(th.mode==='kick'){th.k+=dt;th.s=S.s-1.0;th.lat=lerp(th.lat,(S.lat||0)-1.5,dt*5);th.lean=lerp(th.lean||0,.5,dt*6);
+    if(th.k>.55&&!S.fall){knockDown();th.mode='after';th.k=0;}}
+  else if(th.mode==='after'){th.k+=dt;th.s=Math.min(RT[S.route].len-3,th.s+CRUISE*1.2*dt);th.lat=lerp(th.lat,(S.lat||0)-3,dt*2);th.lean=lerp(th.lean||0,0,dt*3);if(th.k>2.5)th.mode='stay';}
+  // gói tin lên đám mây mỗi giây
+  if(S.trip){S.cloud.acc+=dt;if(S.cloud.acc>=1){S.cloud.acc=0;doBeat();}watchdog();}
+  const d=(S.cloud.last?S.cloud.last.s:0)-S.rdisp;S.rdisp+=d*Math.min(1,dt*5);
+}
+function knockDown(){S.fall=.001;S.fallDir=-1;S.crash=1.2;S.spike=7.6;S.decel=14;S.cruise=false;S.target=0;S.chip.on=true;
+  log('Đối tượng đâm quật ngã xe! Rung chấn tăng vọt.','r');banner('💥 Xe bị quật ngã!','bad');const f=$('flash');f.style.opacity='.45';setTimeout(()=>{f.style.opacity='0';},180);beep(1,200);S.vib=.4+S.spike;S.peak=Math.max(S.peak,S.vib);checkImpact();}
+
+/* ===== 10. CẢNH BẢN ĐỒ 2D ===== */
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+function dmin(x,y,ks){let m=1e9;(ks||['A','B']).forEach(k=>{const P=RT[k].pts;for(let i=0;i<P.length;i+=6){const d=Math.hypot(P[i][0]-x,P[i][1]-y);if(d<m)m=d;}});return m;}
+function buildScene2D(){
+  let b='',w='',lamps='',cars='';
+  for(let x=14;x<790;x+=46)for(let y=14;y<470;y+=46){
+    const cx=x+rnd()*10,cy=y+rnd()*10,bw=24+rnd()*16,bh=22+rnd()*14;
+    if(dmin(cx,cy)<42)continue;
+    if(Object.keys(ZONES).some(z=>Math.hypot(ZONES[z].x-cx,ZONES[z].y-cy)<48))continue;
+    BLD.push({cx:cx,cy:cy,bw:bw,bh:bh,a:dmin(cx,cy,['A'])<110});
+    b+='<rect x="'+(cx-bw/2).toFixed(1)+'" y="'+(cy-bh/2).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="2" fill="#161513" stroke="#1f1e1c"/>';
+    if(dmin(cx,cy,['A'])<110&&rnd()<.7)w+='<rect x="'+(cx-3).toFixed(1)+'" y="'+(cy-2).toFixed(1)+'" width="4" height="5" fill="#ffd9a0" opacity=".85"/>';
+  }
+  const lp=(k,s)=>{const p=placeAt(k,s,17);lamps+='<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="44" fill="url(#lamp)"/><circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="2.6" fill="#fde68a"/>';};
+  for(let s=30;s<RT.A.len-20;s+=64)lp('A',s);
+  for(let s=30;s<RT.B.len-20;s+=64)if(s<130||s>RT.B.len-130)lp('B',s);
+  [14,28,42].forEach((o,i)=>{const p=placeAt('A',JAM+o,i%2?-5:5);cars+='<rect x="'+(p.x-11).toFixed(1)+'" y="'+(p.y-6).toFixed(1)+'" width="22" height="12" rx="3" fill="'+['#7c2d12','#3e3d3b','#42413f'][i]+'" transform="rotate('+(p.h*57.3).toFixed(0)+' '+p.x.toFixed(1)+' '+p.y.toFixed(1)+')"/>';});
+  const mh=pos('B',MAN),at=pos('B',ATT),zs=Object.keys(ZONES).map(z=>{const o=ZONES[z];return '<circle cx="'+o.x+'" cy="'+o.y+'" r="30" fill="rgba(74,222,128,.08)" stroke="#4ade80" stroke-dasharray="5 4"/><text x="'+o.x+'" y="'+(o.y+4)+'" fill="#86efac" font-size="12" text-anchor="middle" font-weight="700">'+o.n+'</text>';}).join('');
+  const bike=(id,col,beam)=>'<g id="'+id+'">'+(beam?'<polygon points="12,0 80,-26 80,26" fill="url(#beam)"/>':'')+'<rect x="-17" y="-6.5" width="34" height="13" rx="6.5" fill="'+col+'"/><circle cx="1" cy="0" r="6.5" fill="#f1f5f9"/><circle cx="13" cy="0" r="3" fill="#ef4444"/></g>';
+  let tp='';for(let s=TUN0;s<=TUN1;s+=6){const q=pos('A',s);tp+=q.x.toFixed(1)+','+q.y.toFixed(1)+' ';}
+  $('scene2d').innerHTML='<svg viewBox="0 0 800 480" preserveAspectRatio="xMidYMid meet"><defs><radialGradient id="lamp"><stop offset="0" stop-color="#fde68a" stop-opacity=".5"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>'+
+   '<linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="#fff7cc" stop-opacity=".6"/><stop offset="1" stop-color="#fff7cc" stop-opacity="0"/></linearGradient>'+
+   '<radialGradient id="pls"><stop offset="0" stop-color="#ef4444" stop-opacity=".75"/><stop offset="1" stop-color="#ef4444" stop-opacity="0"/></radialGradient></defs>'+
+   '<rect width="800" height="480" fill="#090806"/>'+b+w+
+   ['A','B'].map(k=>'<path d="'+RT[k].d+'" fill="none" stroke="#232220" stroke-width="26" stroke-linecap="round"/><path d="'+RT[k].d+'" fill="none" stroke="#484745" stroke-width="1.5" stroke-dasharray="9 11"/>').join('')+
+   lamps+zs+'<g id="tun2d" style="display:none"><polyline points="'+tp+'" fill="none" stroke="#000" stroke-width="30" stroke-linecap="round" opacity=".85"/><polyline points="'+tp+'" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 5"/><text x="'+pos('A',(TUN0+TUN1)/2).x+'" y="'+(pos('A',(TUN0+TUN1)/2).y+34)+'" fill="#fbbf24" font-size="12" text-anchor="middle">hầm chui · mất sóng 4G</text></g>'+
+   '<text x="300" y="462" fill="#6a7a92" font-size="13" text-anchor="middle">TUYẾN A · sáng đèn, đông dân cư (dài hơn)</text>'+
+   '<text x="470" y="206" fill="#7a5a5a" font-size="13" text-anchor="middle">TUYẾN B · ngắn hơn nhưng vắng, ít đèn</text>'+
+   '<circle cx="'+mh.x+'" cy="'+mh.y+'" r="7" fill="#353432" stroke="#94a3b8" stroke-width="2"/><text x="'+(mh.x-6)+'" y="'+(mh.y+26)+'" fill="#94a3b8" font-size="11" text-anchor="middle">Nắp cống</text>'+
+   '<text x="'+at.x+'" y="'+(at.y-22)+'" fill="#a05a5a" font-size="11" text-anchor="middle">đoạn vắng, không đèn</text>'+
+   '<g id="jam" style="display:none">'+cars+'<text x="'+(pos('A',JAM+28).x)+'" y="'+(pos('A',JAM+28).y+30)+'" fill="#fbbf24" font-size="11" text-anchor="middle">kẹt xe</text></g>'+
+   '<circle id="ring2d" r="0" fill="url(#pls)" opacity="0"/>'+bike('g_thief','#b91c1c',false)+'<text id="t_thief" fill="#fca5a5" font-size="11" text-anchor="middle">Đối tượng</text>'+
+   bike('g_rider','#22c55e',true)+'<text id="t_rider" fill="#86efac" font-size="11" text-anchor="middle">Bạn (Mai)</text>'+'<text id="hand2d" font-size="24" text-anchor="middle" style="display:none">👆</text>'+
+   '<text id="crash2d" font-size="34" text-anchor="middle" style="display:none">💥</text></svg>';
+}
+function update2D(){
+  const r=placeAt(S.route,S.s,(S.lat||0)*2);let tf='translate('+r.x+','+r.y+') rotate('+(r.h*57.3)+')';
+  if(S.bump>0)tf='translate('+(r.x+(Math.random()-.5)*4*S.bump)+','+(r.y+(Math.random()-.5)*4*S.bump)+') rotate('+(r.h*57.3)+')';
+  if(S.fall>0)tf='translate('+r.x+','+r.y+') rotate('+(r.h*57.3+S.fall*80)+')';
+  const gr=$('g_rider');if(!gr)return;gr.setAttribute('transform',tf);
+  gr.firstElementChild&&gr.querySelector('polygon')&&gr.querySelector('polygon').setAttribute('opacity',S.fall>0?0:1);
+  gr.querySelector('rect').setAttribute('fill',S.fall>0?'#ef4444':'#22c55e');
+  const lr=$('t_rider');lr.setAttribute('x',r.x);lr.setAttribute('y',r.y-18);{const hd=$('hand2d'),pr=!!S.hold||(performance.now()-(S.tapAt||0)<700);if(hd){hd.style.display=pr?'':'none';hd.setAttribute('x',r.x+4);hd.setAttribute('y',r.y-30);}}
+  const th=S.thief,gt=$('g_thief'),lt=$('t_thief');
+  if(th.mode==='off'){gt.style.display='none';lt.style.display='none';}
+  else{const q=placeAt(S.route,th.s,th.lat);gt.style.display='';lt.style.display='';gt.setAttribute('transform','translate('+q.x+','+q.y+') rotate('+(q.h*57.3)+')');lt.setAttribute('x',q.x);lt.setAttribute('y',q.y+24);}
+  const cr=$('crash2d');if(S.crash>0){cr.style.display='';cr.setAttribute('x',r.x);cr.setAttribute('y',r.y-14);}else cr.style.display='none';
+  $('jam').style.display=S.jam?'':'none';$('tun2d').style.display=S.tunnelOn?'':'none';
+  const rg=$('ring2d');if(S.sos){const k=((performance.now()-(S.sos.rt||(S.sos.rt=performance.now())))/1200)%1;rg.setAttribute('cx',r.x);rg.setAttribute('cy',r.y);rg.setAttribute('r',10+60*k);rg.setAttribute('opacity',1-k);}else rg.setAttribute('opacity',0);
+}
+
+/* ===== 11. APP NGƯỜI LÁI ===== */
+function mmap(id,cur){const route=S.route;
+  return '<div class="minimap"><svg viewBox="0 0 800 480"><rect width="800" height="480" fill="#0c0b09"/>'+
+   ['A','B'].map(k=>'<path d="'+RT[k].d+'" fill="none" stroke="'+(k===route&&cur?(k==='A'?'#ffd400':'#fb923c'):'#333230')+'" stroke-width="'+(k===route&&cur?14:9)+'" stroke-linecap="round"/>').join('')+
+   '<circle cx="735" cy="140" r="14" fill="#16a34a"/><text x="735" y="118" fill="#86efac" font-size="22" text-anchor="middle">Nhà</text>'+
+   '<circle cx="70" cy="360" r="11" fill="#475569"/><text x="70" y="392" fill="#94a3b8" font-size="22" text-anchor="middle">Chỗ làm</text>'+
+   (id?'<circle id="'+id+'Ring" r="30" fill="url(#pls)" style="display:none"/><circle id="'+id+'" cx="70" cy="360" r="15" fill="#ef4444" stroke="#fff" stroke-width="5"/>':'')+
+   '<defs><radialGradient id="pls"><stop offset="0" stop-color="#ef4444" stop-opacity=".7"/><stop offset="1" stop-color="#ef4444" stop-opacity="0"/></radialGradient></defs></svg></div>';}
+function setU(n){S.u=n;renderU();}
+function renderU(){
+  const I=info(S.route),u=S.u;let h='';
+  if(uScreens[u]){h=uScreens[u]();}
+  else if(u==='home'){
+    h='<div class="a-h">Xin chào, Mai </div><p class="a-s">Bạn muốn đi đâu tối nay?</p>'+
+      '<div class="fld"><label>Điểm đi</label><input type="text" value="Chỗ làm (vị trí hiện tại)" readonly></div>'+
+      '<div class="fld"><label>Điểm đến</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">'+
+      Object.keys(ZONES).map(z=>'<button class="b sm'+(S.dest===z?' on':'')+'" data-act="dest" data-v="'+z+'">'+ZONES[z].n+'</button>').join('')+'</div></div>'+
+      '<div class="row"><span>Cho phép Mẹ Lan xem dữ liệu<small>vị trí, tốc độ, trạng thái chuyến đi</small></span><button class="sw'+(S.allow?' on':'')+'" data-act="allow" aria-label="Cho phép người thân"></button></div>'+
+      '<div class="row"><span>Chip đã ghép<small>Bluetooth · pin chip 87%</small></span><span class="pill ok">Sẵn sàng</span></div>'+
+      '<button class="btnA" data-act="toroutes">Xem tuyến đường an toàn</button>';
+  }else if(u==='routes'){
+    h='<div class="a-h">Chọn tuyến đường</div><p class="a-s">App đề xuất tuyến sáng đèn, đông dân cư.</p>'+
+      ['A','B'].map(k=>{const i=info(k);return '<div class="rt'+(S.route===k?' on':'')+'" data-act="pick" data-v="'+k+'"><b>Tuyến '+k+(k==='A'?' <span class="pill ok">Đề xuất</span>':' <span class="pill warn">Đoạn vắng</span>')+'</b><small>'+i.min+' phút · '+i.km.toFixed(1).replace('.',',')+' km</small><small>'+(k==='A'?'Sáng đèn, đông dân cư · an toàn 9/10':'Ít đèn, vắng người · an toàn 4/10')+'</small></div>';}).join('')+
+      mmap(null,true)+'<div class="kvs"><div>Dự kiến đến<b>'+hm(S.clock+I.eta)+'</b></div><div>Mốc đếm ngược<b>'+mmss(I.deadline)+'</b></div></div>'+
+      '<button class="btnA g" data-act="start">Bắt đầu chuyến đi (gửi ETA sang chip)</button>';
+  }else if(u==='trip'||u==='overdue'){
+    const od=u==='overdue';
+    h='<div class="a-h">'+(od?'Đã quá giờ dự kiến':'Đang di chuyển')+'</div><p class="a-s">'+(od?'Chip đang sáng đèn vàng. Bạn vẫn ổn chứ?':'Mẹ Lan đang theo dõi, không cần gọi điện.')+'</p>'+
+      '<div class="big'+(od?' red':'')+'" id="uCnt">00:00</div><p class="a-s" style="text-align:center;margin-top:-4px">'+(od?'thời gian quá độ':'thời gian còn lại đến mốc dự kiến')+'</p>'+
+      mmap('uDot',true)+'<div class="kvs"><div>Tốc độ<b id="uSpd">0 km/h</b></div><div>Rung chấn<b id="uVib">0.3 g</b></div><div>GPS<b>Tốt</b></div><div>Chip<b>'+(S.chip.alive?'Kết nối':'Mất')+'</b></div></div>'+
+      (od?'<button class="btnA o" data-act="extend">Gia hạn thêm 15 phút</button><p class="a-s" style="text-align:center">hoặc nhấn đúp vào chip trên xe</p>':'');
+  }else if(u==='ask'){
+    h='<div class="alertbox red"><h3>'+(S.ask&&S.ask.kind==='idle'?'Xe dừng quá lâu ở nơi vắng':'Độ rung chấn đã vượt ngưỡng')+'</h3><p>'+(S.ask&&S.ask.kind==='idle'?'Đã dừng hơn 3 phút ở đoạn đường vắng.':'Phát hiện va đập mạnh / ngã xe.')+'</p><p><b>Bạn ổn chứ?</b></p><div class="big red" id="askCnt">30</div><p>giây để phản hồi, nếu không hệ thống tự gửi SOS</p></div>'+
+      '<button class="btnA g" data-act="imok">Tôi an toàn</button>';
+  }else if(u==='sent'){
+    h='<div class="alertbox red"><h3>Hệ thống cảnh báo đã gửi SMS về cho người đồng hành</h3><p>'+SOSK[S.sos.kind].cause+'</p></div>'+
+      '<div class="row"><span>Mẹ Lan<small>'+P.rphone+'</small></span><span class="pill ok">đã nhận SMS</span></div>'+
+      '<div class="row"><span>Vị trí gửi đi<small>'+S.sos.gps+'</small></span><span class="pill ok"></span></div>'+
+      (S.sos.kind==='manual'?'<p class="a-s">Chip đã rung nhẹ xác nhận. Xe không kêu còi, không chớp đèn.</p>':'')+
+      '<p class="a-s">Chip tiếp tục gửi vị trí mỗi giây để người thân theo dõi.</p>';
+  }else if(u==='arrive'){
+    h='<div class="alertbox grn"><h3>Xác nhận bạn đã đến điểm an toàn</h3><p>Bạn đã vào vùng “Nhà” và dừng xe.</p></div>'+
+      '<div class="kvs"><div>Đến lúc<b>'+hm(S.clock)+'</b></div><div>Mốc dự kiến<b>'+hm(S.clock+Math.max(0,S.left))+'</b></div></div>'+
+      (S.confirmed?'<div class="alertbox grn"><p>Đã báo Mẹ Lan: “Đã về an toàn”. Phiên theo dõi đã đóng.</p></div>':'<button class="btnA g" data-act="confirm">Xác nhận đã an toàn</button>');
+  }
+  $('uScreen').innerHTML=nm(h);hl();
+}
+
+/* ===== 12. APP NGƯỜI THÂN ===== */
+function renderR(){
+  const t=S.tab;
+  if(S.rs!=='live'){$('rTabs').style.display='none';$('rScreen').innerHTML=nm(rScreens[S.rs]());hl();return;}
+  $('rTabs').style.display='flex';
+  document.querySelectorAll('#rTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  const bd=$('smsBadge');bd.style.display=S.smsNew?'':'none';bd.textContent=S.smsNew;
+  let h='';
+  if(t==='live'){
+    const st=S.sos?['bad','SOS khẩn cấp']:S.cloud.lost?['warn','Mất tín tín hiệu'.replace('tín tín','tín')]:S.arrived?['ok','Đã về an toàn']:S.trip?(S.overdue?['warn','Quá giờ dự kiến']:['ok','Đang di chuyển']):['','Chưa có chuyến đi'];
+    h='<div class="a-h">Đang theo dõi Mai</div><p><span class="pill '+st[0]+'">'+st[1]+'</span></p>';
+    if(!S.trip&&!S.arrived&&!S.sos)h+='<p class="a-s" style="margin-top:14px">Khi Mai bắt đầu di chuyển, vị trí xe hiện ở đây theo thời gian thực. Bạn không cần gọi điện làm phiền.</p>';
+    else h+=mmap('rDot',true)+'<div class="kvs"><div>Tọa độ<b id="rPos" style="font-size:11px">--</b></div><div>Tốc độ<b id="rSpd">0 km/h</b></div><div>Dự kiến đến<b id="rEta">--:--</b></div><div>Cập nhật<b>mỗi 1 giây</b></div></div>';
+    h+='<div class="feed">'+S.feed.map(f=>'<div class="fi '+f.c+'"><b>'+f.t+'</b><small>'+hm(f.at)+' · '+f.sub+'</small></div>').join('')+'</div>';
+  }else if(t==='store'){h=storeHtml();}else{
+    h='<div class="a-h">Tin nhắn SMS</div><p class="a-s">SMS do hệ thống gửi tới người được cấp quyền.</p>'+(S.sms.length?S.sms.map(m=>'<div class="sms'+(m.kind==='sos'?' bad':'')+'">'+m.text+'<small>'+hm(m.at)+'</small></div>').join(''):'<p class="a-s">Chưa có tin nhắn.</p>');
+  }
+  $('rScreen').innerHTML=nm(h);
+}
+function showSos(){
+  const o=S.sos,K=SOSK[o.kind];let best=null,bd=1e9;STATIONS.forEach(s=>{const p=pos(S.route,o.s),d=Math.hypot(s.x-p.x,s.y-p.y)*8;if(d<bd){bd=d;best=s;}});
+  $('rSos').innerHTML='<div class="shk"><h3><span class="dot"></span>'+K.h+'</h3><p style="font-size:12px;color:#fca5a5;margin:4px 0">Chuông lớn · bỏ qua chế độ im lặng</p>'+
+   '<p style="font-size:14px;margin:8px 0"><b>Mai</b> cần giúp đỡ ngay.</p>'+mmap('rsDot',true)+
+   '<div class="kvs"><div>Tọa độ GPS (trực tiếp)<b style="font-size:11px" id="rsPos">'+o.gps+'</b></div><div>Thời điểm<b>'+hm(o.t)+'</b></div></div>'+
+   '<div class="fi bad"><b>Tình trạng sự cố</b><small>'+K.st+'</small></div>'+
+   '<div class="fi"><b>Trạm cứu hộ gần nhất</b><small>'+best.n+' · cách ~'+Math.round(bd)+' m</small></div>'+
+   (S.phone.alive?'<div class="fi"><b>● Ghi âm hiện trường → đẩy lên Cloud</b><div class="wave" id="wave">'+Array(30).fill('<i></i>').join('')+'</div></div>':'<div class="fi"><b>Ghi âm hiện trường</b><small>Không có: điện thoại đã bị giật hoặc hỏng.</small></div>')+
+   '<button class="btnA r" data-act="call113">Gọi 113 kèm tọa độ</button><button class="btnA o" data-act="callu">Gọi cho Mai</button><button class="btnA g" data-act="coming">Tôi đang đến</button><button class="btnA o" data-act="closeSos">Thu nhỏ màn hình này</button></div>';
+  $('rSos').classList.add('show');beep(4,900);const p=$('rphone');p.classList.remove('buzz');void p.offsetWidth;p.classList.add('buzz');
+}
+
+/* ===== 13. CẬP NHẬT MỖI KHUNG HÌNH ===== */
+function setT(id,t){const e=$(id);if(e&&e.textContent!==t)e.textContent=t;}
+function setDot(id,p){const e=$(id);if(e){e.setAttribute('cx',p.x);e.setAttribute('cy',p.y);}}
+function updateDyn(){
+  setT('uTime',hm(S.clock));setT('rTime',hm(S.clock));
+  setT('hSpd',String(Math.round(S.speed*1.6)));setT('hEta',S.trip?(S.left>=0?mmss(S.left):'+'+mmss(-S.left)):'--:--');setT('hVib',S.vib.toFixed(1));setT('hThr',THR.toFixed(1));
+  const vb=$('hVibBar');vb.style.width=clamp(S.vib/(THR*1.6)*100,2,100)+'%';vb.style.background=S.vib>=THR?'#ef4444':S.vib>THR*.5?'#fbbf24':'#4ade80';$('hThrMark').style.left=(100/1.6)+'%';
+  if(S.u==='trip'||S.u==='overdue'){setT('uCnt',S.left>=0?mmss(S.left):'+'+mmss(-S.left));setT('uSpd',Math.round(S.speed*1.6)+' km/h');setT('uVib',S.vib.toFixed(1)+' g');setDot('uDot',pos(S.route,S.s));}
+  if(S.u==='ask')setT('askCnt',String(S.ask?Math.ceil(S.ask.left):0));
+  const lc=S.cloud.last;
+  if(lc&&S.tab==='live'){const p=pos(lc.route,S.rdisp);setDot('rDot',p);setT('rPos',gps(p));setT('rSpd',Math.round(lc.speed*1.6)+' km/h');setT('rEta',hm(S.clock+(RT[lc.route].len-lc.s)*(RATE/CRUISE)));}
+  if(lc&&S.tab==='store')setDot('rLast',pos(lc.route,lc.s));
+  $('uphone').classList.toggle('broken',!!S.phone.cracked);
+  if(S.sos){const sp=S.sos.kind==='failsafe'?S.sos.s:S.s;setDot('rsDot',pos(S.route,sp));setT('rsPos',gps(pos(S.route,sp)));const w=$('wave');if(w)Array.prototype.forEach.call(w.children,i=>{i.style.height=(4+Math.random()*22)+'px';});}
+  // chip
+  const rg=$('ring'),f=S.hold?clamp(S.hold.ms/HOLD_MS,0,1):0;rg.setAttribute('stroke-dashoffset',(263.9*(1-f)).toFixed(1));
+  if(S.hold)setT('chipTxt','Đang giữ... '+(S.hold.ms/1000).toFixed(1)+' / 3.0 giây');
+  const lc2={off:'',g:'g',a:'a',r:'r'}[S.chip.led];$('led').className='led '+lc2;
+  setT('chipState',!S.chip.alive?'Đã hỏng / mất kết nối':!S.chip.on?'Chưa bật':S.overdue?'Quá giờ – đèn vàng nháy':S.sos?'Đã gửi SOS (xe im lặng, không đèn)':S.trip?'Đang giám sát (đèn xanh)':'Đã tắt');
+  $('chipbtn').disabled=!(S.chip.on&&S.chip.alive);$('chipbtn').classList.toggle('hold',!!S.hold);
+  // liên kết
+  const ls=(id,ok,t)=>{const e=$(id);e.textContent=t;e.className='st '+(ok?'ok':'off');};
+  const bl=S.chip.on&&S.chip.alive&&S.phone.alive,cl=S.trip&&S.chip.alive&&S.net,pl=S.trip&&S.phone.alive&&S.net;ls('lnkBle',bl,bl?'đã ghép':S.chip.on?'mất kết nối':'chưa ghép');ls('lnkChip',cl,cl?'đang gửi':S.trip&&S.chip.alive?'mất sóng (lưu cục bộ)':'tắt');ls('lnkPhone',pl,pl?'đang gửi':S.trip&&S.phone.alive?'mất sóng':'tắt');
+  setT('lastBeat',lc?hm(lc.t)+' · '+lc.vib.toFixed(1)+' g':'--');
+  setT('srvState',S.cloud.lost&&!S.sos?'Máy chủ: MẤT TÍN HIỆU, đang xét độ rung chấn cuối...':S.sos?'Máy chủ: ĐÃ GỬI SOS, tiếp tục theo dõi vị trí.':S.trip?(S.overdue?'Máy chủ: quá giờ, chờ phản hồi...':'Máy chủ: đang nhận GPS, vận tốc, rung chấn mỗi giây.'):S.arrived?'Máy chủ: chuyến đã kết thúc an toàn.':'Máy chủ: chưa có chuyến đi.');
+  drawChart();
+}
+function drawChart(){const cv=$('vibChart'),c=cv.getContext('2d'),W=cv.width,H=cv.height,now=performance.now(),mx=THR*1.6;
+  c.clearRect(0,0,W,H);const ty=H-THR/mx*H;c.strokeStyle='#ef4444';c.setLineDash([6,4]);c.beginPath();c.moveTo(0,ty);c.lineTo(W,ty);c.stroke();c.setLineDash([]);
+  c.fillStyle='#ef4444';c.font='11px sans-serif';c.fillText('ngưỡng '+THR.toFixed(1)+' g',6,ty-4);
+  c.strokeStyle='#ffd400';c.lineWidth=1.6;c.beginPath();S.hist.forEach((p,i)=>{const x=W-(now-p.t)/10000*W,y=H-clamp(p.v/mx,0,1)*H;if(i)c.lineTo(x,y);else c.moveTo(x,y);});c.stroke();c.lineWidth=1;}
+
+/* ===== CẢNH 3D TỰ VIẾT: phép chiếu phối cảnh trên canvas, không cần thư viện ngoài ===== */
+let R3=null,VIEW="2d";const BLD=[];
+const K=0.5, FOGC=[20,28,62], LXY=[-.35,.8,.45];
+const CAMS={chase:{az:0,pitch:.16,dist:5.7,ty:1.2,fwd:.9},side:{az:1.4,pitch:.08,dist:5.2,ty:.95,fwd:.2},act:{az:.75,pitch:.14,dist:7.4,ty:1.0,fwd:-1.6},chip:{az:.08,pitch:.62,dist:2.1,ty:1.2,fwd:.8},map:{az:0,pitch:1.2,dist:75,ty:0,fwd:30}};
+const HC={};function hx(h){return HC[h]||(HC[h]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);}
+function mixc(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];}
+function rgbs(c,a){return (a==null?'rgb(':'rgba(')+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+(a==null?')':','+a+')');}
+function fogT(d){return Math.min(.9,Math.max(0,(d-24)/150));}
+const LL=Math.hypot(LXY[0],LXY[1],LXY[2]),LD=[LXY[0]/LL,LXY[1]/LL,LXY[2]/LL];
+function shadeC(base,n,d,dark){const dif=Math.max(0,n[0]*LD[0]+n[1]*LD[1]+n[2]*LD[2]),k=(.3+.5*dif)*(dark==null?1:dark);
+  return rgbs(mixc([base[0]*k*.8,base[1]*k*.88,base[2]*k*1.12],FOGC,fogT(d)));}
+function fogged(c,d){return rgbs(mixc(c,FOGC,fogT(d)));}
+function rngf(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+/* --- đường đi (kéo dài thẳng hai đầu) --- */
+function rp(k,s){const L=RT[k].len;if(s>=0&&s<=L){const p=pos(k,s);return {x:p.x,y:p.y,h:head(k,s)};}
+  if(s<0){const p=pos(k,0),h=head(k,0);return {x:p.x+Math.cos(h)*s,y:p.y+Math.sin(h)*s,h:h};}
+  const p=pos(k,L),h=head(k,L-4);return {x:p.x+Math.cos(h)*(s-L),y:p.y+Math.sin(h)*(s-L),h:h};}
+function wpos(k,s,lat){const q=rp(k,s);return {x:q.x*K-Math.sin(q.h)*lat,z:q.y*K+Math.cos(q.h)*lat,h:q.h};}
+/* --- camera + chiếu --- */
+let CX=null;
+function setupCam(r,focus,h,az,pitch,dist,ty){
+  const a=h+az,cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const tx=focus.x,tz=focus.z,tyy=ty;
+  const cx=tx-Math.cos(a)*cp*dist,cz=tz-Math.sin(a)*cp*dist,cy=tyy+sp*dist;
+  const fx=Math.cos(a)*(-1)*0+Math.cos(a)*cp*0; // (không dùng)
+  const dx=tx-cx,dy=tyy-cy,dz=tz-cz,dl=Math.hypot(dx,dy,dz),f=[dx/dl,dy/dl,dz/dl];
+  let rx=-f[2],rz=f[0];const rl=Math.hypot(rx,rz)||1;rx/=rl;rz/=rl;const rr=[rx,0,rz];
+  const u=[rr[1]*f[2]-rr[2]*f[1],rr[2]*f[0]-rr[0]*f[2],rr[0]*f[1]-rr[1]*f[0]];
+  const W=r.W,H=r.H;
+  CX={x:cx,y:cy,z:cz,f:f,r:rr,u:u,fl:H*1.0,cx:W/2,cy:H*.5};
+}
+function toCam(x,y,z){const c=CX,dx=x-c.x,dy=y-c.y,dz=z-c.z;return [dx*c.r[0]+dy*c.r[1]+dz*c.r[2],dx*c.u[0]+dy*c.u[1]+dz*c.u[2],dx*c.f[0]+dy*c.f[1]+dz*c.f[2]];}
+function scr(p){return [CX.cx+CX.fl*p[0]/p[2],CX.cy-CX.fl*p[1]/p[2]];}
+function clipNear(poly){const out=[],n=.3;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],ai=a[2]>=n,bi=b[2]>=n;if(ai)out.push(a);if(ai!==bi){const t=(n-a[2])/(b[2]-a[2]);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,n]);}}return out;}
+function fillPoly(wp,fill,stroke,lw){let cp=wp.map(q=>toCam(q[0],q[1],q[2]));cp=clipNear(cp);if(cp.length<3)return false;const g=R3.g;
+  g.beginPath();for(let i=0;i<cp.length;i++){const s=scr(cp[i]);i?g.lineTo(s[0],s[1]):g.moveTo(s[0],s[1]);}g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1;g.stroke();}return true;}
+function line3(a,b,col,w){const pa=toCam(a[0],a[1],a[2]),pb=toCam(b[0],b[1],b[2]);if(pa[2]<.3||pb[2]<.3)return;const sa=scr(pa),sb=scr(pb),g=R3.g;g.strokeStyle=col;g.lineWidth=Math.max(.6,w*CX.fl/((pa[2]+pb[2])/2));g.lineCap='round';g.beginPath();g.moveTo(sa[0],sa[1]);g.lineTo(sb[0],sb[1]);g.stroke();}
+function glow(x,y,z,rm,col,a){const p=toCam(x,y,z);if(p[2]<.5)return;const s=scr(p),R=Math.min(rm*CX.fl/p[2],230),g=R3.g;if(R<2)return;const gr=g.createRadialGradient(s[0],s[1],0,s[0],s[1],R);gr.addColorStop(0,rgbs(col,a));gr.addColorStop(.35,rgbs(col,a*.35));gr.addColorStop(1,rgbs(col,0));g.fillStyle=gr;g.beginPath();g.arc(s[0],s[1],R,0,6.2832);g.fill();}
+function dot3(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+/* hộp có hướng bất kỳ */
+function boxW(c,ax,ay,az,sx,sy,sz,col,emis){const axes=[[ax,sx/2,ay,sy/2,az,sz/2],[ay,sy/2,az,sz/2,ax,sx/2],[az,sz/2,ax,sx/2,ay,sy/2]],cam=[CX.x,CX.y,CX.z];
+  axes.forEach(A=>{const n0=A[0],hn=A[1],u=A[2],hu=A[3],v=A[4],hv=A[5];[1,-1].forEach(sg=>{const n=[n0[0]*sg,n0[1]*sg,n0[2]*sg],fc=[c[0]+n[0]*hn,c[1]+n[1]*hn,c[2]+n[2]*hn];
+    if(dot3(n,[cam[0]-fc[0],cam[1]-fc[1],cam[2]-fc[2]])<=0)return;const d=toCam(fc[0],fc[1],fc[2])[2];
+    const P=(a,b)=>[fc[0]+u[0]*hu*a+v[0]*hv*b,fc[1]+u[1]*hu*a+v[1]*hv*b,fc[2]+u[2]*hu*a+v[2]*hv*b];
+    fillPoly([P(1,1),P(-1,1),P(-1,-1),P(1,-1)],emis?fogged(col,d):shadeC(col,n,d));});});}
+const AX0=[1,0,0],AY0=[0,1,0],AZ0=[0,0,1];
+function boxAA(x,y,z,sx,sy,sz,col,emis){boxW([x,y,z],AX0,AY0,AZ0,sx,sy,sz,col,emis);}
+/* hộp đứng theo tuyến: toạ độ (a dọc đường, b ngang, y) */
+function fr3(k,s,lat){const w=wpos(k,s,lat),c=Math.cos(w.h),sn=Math.sin(w.h);return {x:w.x,z:w.z,h:w.h,f:[c,0,sn],r:[-sn,0,c]};}
+/* ======== xây dựng thế giới theo tuyến ======== */
+const SHOPS3=['TẠP HÓA','CÀ PHÊ','TIỆM THUỐC','BÁNH MÌ','QUÁN ĂN','SỬA XE','ĐIỆN MÁY','TRÀ SỮA','CẮT TÓC','VĂN PHÒNG PHẨM'];
+const WALL3=['#d9b48f','#b9c7b0','#d79a94','#a9bbd6','#dccb8d','#c4a6c6','#e0b9a0','#9fc4c2'];
+const RLAT=1.9, LLAT=-4.6, FRONT_R=7.4, FRONT_L=-10.1;
+function buildR3(route){
+  const A=route==='A',len=RT[route].len,r=rngf(A?11:23),W={route:route,houses:[],trees:[],lamps:[],poles:[],bolls:[],special:[]};
+  const tun0=A?TUN0-24:1e9,tun1=A?TUN1+24:-1e9;
+  for(const side of [1,-1]){
+    let s=-70;
+    while(s<len+90){
+      const w=(A?9+r()*5:8+r()*7),sl=w*1.0/K/1; // chiều dài theo đơn vị mô phỏng = m / K
+      const su=w/K,mid=s+su/2;
+      const skip=(mid>tun0&&mid<tun1)||(mid>-20&&mid<42&&side===1)||(mid>len-30&&mid<len+20&&side===1)||(A&&mid>len*.3-42&&mid<len*.3+42&&side===-1);
+      if(!skip){
+        const H=A?(9+r()*8):(5+r()*5),kind=A?'shop':(r()<.34?'lot':'dark');
+        W.houses.push({s:mid,side:side,w:w,d:8+r()*3,H:H,wall:hx(WALL3[Math.floor(r()*8)]),kind:kind,gable:r()<.4,
+          open:r()<.62,name:SHOPS3[Math.floor(r()*SHOPS3.length)],sc:hx(['#b4232b','#1d5fa8','#2e8b57','#c47f10','#6a3fa0'][Math.floor(r()*5)]),seed:Math.floor(r()*1e6)});
+      }
+      s+=su+(A?1:r()*40);
+    }
+  }
+  // mốc: chỗ làm, nhà, trường
+  W.special.push({k:'work',s:6,side:1,w:20,d:12,H:15},{k:'home',s:len-6,side:1,w:13,d:10,H:8.5});
+  if(A)W.special.push({k:'school',s:len*.3,side:-1,w:30,d:14,H:11});
+  // cây
+  for(const side of [1,-1]){let s=-60;while(s<len+80){s+=(A?42:20)+r()*44;const m=s;if(m>tun0&&m<tun1)continue;W.trees.push({s:m,lat:side>0?3.6:-6.4,h:3.8+r()*2.2,dark:!A});}}
+  // đèn đường: A dày và sáng, B thưa/tối
+  const step=A?32:96;for(let s=-40;s<len+60;s+=step){const idx=Math.round((s+40)/step);if(A&&s>tun0&&s<tun1)continue;
+    W.lamps.push({s:s,side:(A?(idx%2?1:-1):1),lit:A?true:(idx%3===1),flick:!A&&idx%3===1&&idx%2===1});}
+  for(let s=-50;s<len+70;s+=24)W.poles.push({s:s});
+  if(A)for(let s=-40;s<len+60;s+=12)if(!(s>tun0&&s<tun1))W.bolls.push({s:s});
+  return W;
+}
+/* ======== vẽ từng loại vật thể ======== */
+function litCol(on){return on?[255,207,122]:[24,32,54];}
+function drawHouse(Hh,d0){
+  const F=fr3(R3.route,Hh.s,0),side=Hh.side,j=-side,front=side>0?FRONT_R:FRONT_L,cl=front+side*Hh.d/2,w=Hh.w,dd=Hh.d,H=Hh.H;
+  const W0=wpos(R3.route,Hh.s,cl),C=[W0.x,0,W0.z],f=F.f,rr=F.r;
+  const P=(a,b,y)=>[C[0]+f[0]*a+rr[0]*b,y,C[2]+f[2]*a+rr[2]*b];
+  const cam=[CX.x,CX.y,CX.z],wall=Hh.wall,dark=Hh.kind==='dark'?.8:1;
+  if(Hh.kind==='lot'){ // đất trống: hàng rào + cỏ + biển
+    for(let a=-w/2;a<=w/2;a+=1.1){line3(P(a,j*dd/2,0),P(a,j*dd/2,1.9),fogged([88,93,99],d0),.045);}
+    line3(P(-w/2,j*dd/2,1.8),P(w/2,j*dd/2,1.8),fogged([88,93,99],d0),.04);line3(P(-w/2,j*dd/2,.7),P(w/2,j*dd/2,.7),fogged([88,93,99],d0),.04);
+    const rg=rngf(Hh.seed);for(let i=0;i<7;i++){const a=-w/2+rg()*w,b=j*(dd/2-rg()*3);line3(P(a,b,0),P(a+.2,b,.7+rg()*.5),fogged([40,70,40],d0),.05);}
+    if(Hh.seed%3===0&&d0<70){const a=0;fillPoly([P(a-1.4,j*dd/2,3.6),P(a+1.4,j*dd/2,3.6),P(a+1.4,j*dd/2,2.4),P(a-1.4,j*dd/2,2.4)],fogged([58,61,70],d0));line3(P(a-1.2,j*dd/2,2.4),P(a-1.2,j*dd/2,0),fogged([60,60,66],d0),.06);line3(P(a+1.2,j*dd/2,2.4),P(a+1.2,j*dd/2,0),fogged([60,60,66],d0),.06);txt3('BÁN ĐẤT',P(a-1.4,j*dd/2,3.6),P(a+1.4,j*dd/2,3.6),P(a-1.4,j*dd/2,2.4),'#9aa0ad',d0);}
+    return;}
+  // 4 mặt + mái
+  const faces=[{n:[rr[0]*j,0,rr[2]*j],q:[P(-w/2,j*dd/2,0),P(w/2,j*dd/2,0),P(w/2,j*dd/2,H),P(-w/2,j*dd/2,H)],t:'front'},
+    {n:[-rr[0]*j,0,-rr[2]*j],q:[P(w/2,-j*dd/2,0),P(-w/2,-j*dd/2,0),P(-w/2,-j*dd/2,H),P(w/2,-j*dd/2,H)],t:'back'},
+    {n:[f[0],0,f[2]],q:[P(w/2,j*dd/2,0),P(w/2,-j*dd/2,0),P(w/2,-j*dd/2,H),P(w/2,j*dd/2,H)],t:'end'},
+    {n:[-f[0],0,-f[2]],q:[P(-w/2,-j*dd/2,0),P(-w/2,j*dd/2,0),P(-w/2,j*dd/2,H),P(-w/2,-j*dd/2,H)],t:'end'}];
+  faces.forEach(fc=>{const ctr=[(fc.q[0][0]+fc.q[2][0])/2,H/2,(fc.q[0][2]+fc.q[2][2])/2];if(dot3(fc.n,[cam[0]-ctr[0],cam[1]-ctr[1],cam[2]-ctr[2]])<=0)return;
+    fillPoly(fc.q,shadeC(wall,fc.n,d0,dark));
+    if(fc.t==='front')facade(Hh,P,j,dd,w,H,d0,fc.n);});
+  // mái
+  if(Hh.gable||Hh.kind==='dark'){const ry=H+2.4,R1=P(-w/2-.3,0,ry),R2=P(w/2+.3,0,ry);
+    [[P(-w/2-.3,j*(dd/2+.4),H),P(w/2+.3,j*(dd/2+.4),H),R2,R1],[P(w/2+.3,-j*(dd/2+.4),H),P(-w/2-.3,-j*(dd/2+.4),H),R1,R2]].forEach((q,i)=>{const nn=i?[-rr[0]*j,.6,-rr[2]*j]:[rr[0]*j,.6,rr[2]*j];const ctr=[(q[0][0]+q[2][0])/2,H+1.2,(q[0][2]+q[2][2])/2];if(dot3(nn,[cam[0]-ctr[0],cam[1]-ctr[1],cam[2]-ctr[2]])>0)fillPoly(q,shadeC([120,58,50],nn,d0,.9));});
+    [-1,1].forEach(e=>{const nn=[f[0]*e,0,f[2]*e],ctr=[C[0]+f[0]*e*w/2,H,C[2]+f[2]*e*w/2];if(dot3(nn,[cam[0]-ctr[0],cam[1]-ctr[1],cam[2]-ctr[2]])>0)fillPoly([P(e*(w/2+.3),j*(dd/2+.4),H),P(e*(w/2+.3),-j*(dd/2+.4),H),P(e*(w/2+.3),0,ry)],shadeC(wall,nn,d0,dark*.9));});}
+  else{const nn=[0,1,0];if(cam[1]>H){fillPoly([P(-w/2,-dd/2,H),P(w/2,-dd/2,H),P(w/2,dd/2,H),P(-w/2,dd/2,H)],shadeC([90,96,112],nn,d0));}
+    // lan can mái
+    [[P(-w/2-.2,j*(dd/2+.2),H),P(w/2+.2,j*(dd/2+.2),H),P(w/2+.2,j*(dd/2+.2),H+.7),P(-w/2-.2,j*(dd/2+.2),H+.7)]].forEach(q=>{if(dot3(faces[0].n,[cam[0]-C[0],cam[1]-1,cam[2]-C[2]])>0)fillPoly(q,shadeC(wall,faces[0].n,d0,.75));});}
+}
+function facade(Hh,P,j,dd,w,H,d0,nrm){
+  const lod=d0>85?2:d0>48?1:0,r=rngf(Hh.seed),pb=j*dd/2,A=R3.route==='A';
+  const fl=Math.max(1,Math.floor((H-3.6)/3.1)),nw=w>11?3:2,ww=1.15,wh=1.55,gap=(w-nw*ww)/(nw+1);
+  for(let f=0;f<fl;f++){const y0=3.6+f*3.1;
+    // sàn ban công
+    if(A&&lod<2){fillPoly([P(-w/2,pb,y0-.14),P(w/2,pb,y0-.14),P(w/2,pb,y0+.05),P(-w/2,pb,y0+.05)],shadeC([60,66,80],nrm,d0));}
+    for(let i=0;i<nw;i++){const a0=-w/2+gap+i*(ww+gap),lit=(Hh.kind==='dark')?r()<.08:r()<.62;
+      if(lod===2){if(lit)fillPoly([P(a0,pb,y0),P(a0+ww,pb,y0),P(a0+ww,pb,y0+wh),P(a0,pb,y0+wh)],fogged(litCol(true),d0));continue;}
+      fillPoly([P(a0-.12,pb,y0-.12),P(a0+ww+.12,pb,y0-.12),P(a0+ww+.12,pb,y0+wh+.1),P(a0-.12,pb,y0+wh+.1)],shadeC([70,76,92],nrm,d0));
+      fillPoly([P(a0,pb,y0),P(a0+ww,pb,y0),P(a0+ww,pb,y0+wh),P(a0,pb,y0+wh)],lit?fogged([255,198,112],d0):fogged(litCol(false),d0));
+      if(lit&&lod===0){line3(P(a0+ww/2,pb,y0),P(a0+ww/2,pb,y0+wh),'rgba(120,80,30,.7)',.03);line3(P(a0,pb,y0+wh*.5),P(a0+ww,pb,y0+wh*.5),'rgba(120,80,30,.7)',.03);}
+      if(lod===0&&A&&r()<.3)boxAA(P(a0+ww+.45,pb,y0+.5)[0],y0+.5,P(a0+ww+.45,pb,y0+.5)[2],.5,.3,.3,[200,206,216]);}}
+  if(A||Hh.kind==='dark'){
+    // tầng trệt
+    const gA=-w/2+.5,gB=w/2-.5;
+    if(Hh.kind==='dark'){fillPoly([P(-1,pb,0),P(1,pb,0),P(1,pb,2.4),P(-1,pb,2.4)],shadeC([42,46,58],nrm,d0));return;}
+    fillPoly([P(gA,pb,0),P(gB,pb,0),P(gB,pb,2.9),P(gA,pb,2.9)],shadeC([37,42,58],nrm,d0));
+    if(Hh.open){fillPoly([P(gA+.2,pb,0),P(gB-.2,pb,0),P(gB-.2,pb,2.8),P(gA+.2,pb,2.8)],fogged([255,215,140],d0));
+      if(lod===0)for(let i=0;i<6;i++){const a=gA+.5+i*((gB-gA-1)/6);fillPoly([P(a,pb,1.2),P(a+.5,pb,1.2),P(a+.5,pb,1.55),P(a,pb,1.55)],fogged([[210,80,80],[80,150,210],[226,177,60],[88,179,104]][i%4],d0));fillPoly([P(a,pb,.5),P(a+.5,pb,.5),P(a+.5,pb,.85),P(a,pb,.85)],fogged([[88,179,104],[226,177,60],[210,80,80],[80,150,210]][i%4],d0));}}
+    else{fillPoly([P(gA+.2,pb,0),P(gB-.2,pb,0),P(gB-.2,pb,2.8),P(gA+.2,pb,2.8)],shadeC([95,100,115],nrm,d0));if(lod===0)for(let y=.2;y<2.8;y+=.28)line3(P(gA+.2,pb,y),P(gB-.2,pb,y),fogged([60,64,76],d0),.025);}
+    // biển hiệu
+    const sc=Hh.sc;fillPoly([P(gA-.2,pb,3.0),P(gB+.2,pb,3.0),P(gB+.2,pb,3.9),P(gA-.2,pb,3.9)],fogged(mixc(sc,[255,255,255],Hh.open?.12:0),d0));
+    R3.glows.push({x:P(0,pb,3.4)[0],y:3.4,z:P(0,pb,3.4)[2],r:2.8,c:sc,a:.16,d:d0});
+    if(Hh.open)R3.glows.push({x:P(0,pb,1.5)[0]+0,y:1.4,z:P(0,pb,1.5)[2],r:3.6,c:[255,200,110],a:.14,d:d0});
+    if(d0<55)txt3(Hh.name,P(gA-.2,pb,3.9),P(gB+.2,pb,3.9),P(gA-.2,pb,3.0),'#fff7e0',d0);}
+}
+function txt3(text,tl,tr,bl,col,d0){const a=toCam(tl[0],tl[1],tl[2]),b=toCam(tr[0],tr[1],tr[2]),c=toCam(bl[0],bl[1],bl[2]);if(a[2]<2.5||b[2]<2.5||c[2]<2.5)return;
+  const sa=scr(a),sb=scr(b),sc=scr(c),g=R3.g,Wt=100,Ht=22;g.save();g.transform((sb[0]-sa[0])/Wt,(sb[1]-sa[1])/Wt,(sc[0]-sa[0])/Ht,(sc[1]-sa[1])/Ht,sa[0],sa[1]);
+  g.font="800 17px 'Barlow Condensed','IBM Plex Sans',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillStyle=col;g.fillText(text,Wt/2,Ht/2+1,Wt*.95);g.restore();}
+function drawSpecial(sp,d0){
+  const F=fr3(R3.route,sp.s,0),side=sp.side,j=-side,front=side>0?FRONT_R:FRONT_L,cl=front+side*sp.d/2,W0=wpos(R3.route,sp.s,cl),f=F.f,rr=F.r,C=[W0.x,0,W0.z],cam=[CX.x,CX.y,CX.z];
+  const P=(a,b,y)=>[C[0]+f[0]*a+rr[0]*b,y,C[2]+f[2]*a+rr[2]*b],w=sp.w,dd=sp.d,H=sp.H,pb=j*dd/2;
+  const col=sp.k==='work'?[140,151,173]:sp.k==='school'?[190,166,106]:[216,194,164];
+  const faces=[{n:[rr[0]*j,0,rr[2]*j],q:[P(-w/2,pb,0),P(w/2,pb,0),P(w/2,pb,H),P(-w/2,pb,H)]},{n:[f[0],0,f[2]],q:[P(w/2,pb,0),P(w/2,-pb,0),P(w/2,-pb,H),P(w/2,pb,H)]},{n:[-f[0],0,-f[2]],q:[P(-w/2,-pb,0),P(-w/2,pb,0),P(-w/2,pb,H),P(-w/2,-pb,H)]}];
+  faces.forEach((fc,i)=>{const ctr=[(fc.q[0][0]+fc.q[2][0])/2,H/2,(fc.q[0][2]+fc.q[2][2])/2];if(dot3(fc.n,[cam[0]-ctr[0],cam[1]-ctr[1],cam[2]-ctr[2]])<=0)return;fillPoly(fc.q,shadeC(col,fc.n,d0));});
+  if(sp.k==='home'){const ry=H+3,q1=[P(-w/2-.4,pb+j*.4,H),P(w/2+.4,pb+j*.4,H),P(w/2+.4,0,ry),P(-w/2-.4,0,ry)];const nn=[rr[0]*j,.6,rr[2]*j];if(dot3(nn,[cam[0]-C[0],cam[1]-H,cam[2]-C[2]])>0)fillPoly(q1,shadeC([122,63,54],nn,d0));}
+  // cửa sổ sáng
+  const nwd=sp.k==='work'?5:sp.k==='school'?5:2,fl=sp.k==='work'?4:sp.k==='school'?3:1;
+  for(let f2=0;f2<fl;f2++)for(let i=0;i<nwd;i++){const a=-w/2+ (i+.5)*(w/nwd)-.6,y=(sp.k==='home'?3.2:3.0)+f2*3.3;const lit=((i*7+f2*3)%5)!==0;
+    fillPoly([P(a,pb,y),P(a+1.3,pb,y),P(a+1.3,pb,y+1.7),P(a,pb,y+1.7)],lit?fogged([255,205,120],d0):fogged([24,32,54],d0));}
+  // cửa
+  fillPoly([P(-.8,pb,0),P(.8,pb,0),P(.8,pb,2.3),P(-.8,pb,2.3)],sp.k==='home'?fogged([255,214,140],d0):shadeC([37,42,58],[0,0,1],d0));
+  // biển
+  const txt=sp.k==='work'?'CHỖ LÀM':sp.k==='school'?'TRƯỜNG HỌC':'NHÀ',bc=sp.k==='work'?[15,94,168]:sp.k==='school'?[29,95,168]:[31,122,70];
+  const sy=sp.k==='home'?H+.2:H*.62,sw=sp.k==='home'?2.6:sp.k==='work'?6:7;
+  fillPoly([P(-sw,pb,sy+1.4),P(sw,pb,sy+1.4),P(sw,pb,sy),P(-sw,pb,sy)],fogged(bc,d0));R3.glows.push({x:P(0,pb,0)[0],y:sy+.7,z:P(0,pb,0)[2],r:4.5,c:bc,a:.2,d:d0});
+  if(d0<120)txt3(txt,P(-sw,pb,sy+1.4),P(sw,pb,sy+1.4),P(-sw,pb,sy),'#fff',d0);
+  if(sp.k==='home')R3.glows.push({x:P(0,pb,0)[0],y:1.2,z:P(0,pb,0)[2],r:5,c:[255,200,110],a:.35,d:d0});
+}
+function drawTree(t,d0){const w=wpos(R3.route,t.s,t.lat),g=R3.g;line3([w.x,0,w.z],[w.x,t.h*.6,w.z],fogged([59,44,37],d0),.22);
+  const cols=t.dark?[[16,40,28],[24,56,38],[34,70,48]]:[[29,58,39],[42,79,53],[58,100,68]];
+  [[0,t.h*.9,1.7,0],[-.9,t.h*.7,1.35,1],[.9,t.h*.72,1.4,1],[0,t.h*.6,1.5,2]].forEach(c=>{const p=toCam(w.x+Math.cos(w.h+1.57)*c[0],c[1],w.z+Math.sin(w.h+1.57)*c[0]);if(p[2]<3.5)return;const s=scr(p),R=c[2]*CX.fl/p[2];
+    const gr=g.createRadialGradient(s[0]-R*.3,s[1]-R*.35,R*.1,s[0],s[1],R);gr.addColorStop(0,fogged(cols[2],d0));gr.addColorStop(.6,fogged(cols[1],d0));gr.addColorStop(1,fogged(cols[0],d0));g.fillStyle=gr;g.beginPath();g.arc(s[0],s[1],R,0,6.2832);g.fill();});}
+function drawLamp(l,d0){const lat=l.side>0?RLAT+1.0:LLAT-1.0,w=wpos(R3.route,l.s,lat),dirx=-Math.sin(w.h)*(l.side>0?-1:1),dirz=Math.cos(w.h)*(l.side>0?-1:1);
+  const base=[w.x,0,w.z],top=[w.x,6.4,w.z],tip=[w.x-Math.sin(w.h)*(-l.side)*1.6*-1+0,6.5,w.z+0];
+  const tx=w.x+(-Math.sin(w.h))*(l.side>0?-1.7:1.7),tz=w.z+Math.cos(w.h)*(l.side>0?-1.7:1.7),col=fogged([32,36,50],d0);
+  line3(base,top,col,.16);line3(top,[tx,6.55,tz],col,.1);
+  if(l.lit){const fl=l.flick?(Math.floor(performance.now()/160)%9<2?.25:1):1;R3.glows.push({x:tx,y:6.4,z:tz,r:4.6,c:[255,214,138],a:.55*fl,d:d0})}}
+function drawPole(p,d0,pn){const w=wpos(R3.route,p.s,LLAT-1.7),col=fogged([44,48,60],d0);line3([w.x,0,w.z],[w.x,8,w.z],col,.2);
+  const ax=-Math.sin(w.h)*1.3,az=Math.cos(w.h)*1.3;line3([w.x-ax,7.6,w.z-az],[w.x+ax,7.6,w.z+az],col,.12);
+  if(pn){const w2=wpos(R3.route,pn.s,LLAT-1.7);[-1,-.3,.3,1].forEach((o,i)=>{const a=[w.x+ax*o,7.6,w.z+az*o],b=[w2.x+(-Math.sin(w2.h)*1.3)*o,7.6,w2.z+Math.cos(w2.h)*1.3*o],m=[(a[0]+b[0])/2,7.6-.5-i*.05,(a[2]+b[2])/2];
+    const pa=toCam(a[0],a[1],a[2]),pm=toCam(m[0],m[1],m[2]),pb=toCam(b[0],b[1],b[2]);if(pa[2]<.5||pm[2]<.5||pb[2]<.5)return;const sa=scr(pa),sm=scr(pm),sb=scr(pb),g=R3.g;g.strokeStyle=fogged([14,16,24],d0);g.lineWidth=1.1;g.beginPath();g.moveTo(sa[0],sa[1]);g.quadraticCurveTo(sm[0]*2-(sa[0]+sb[0])/2,sm[1]*2-(sa[1]+sb[1])/2,sb[0],sb[1]);g.stroke();});}}
+function drawBoll(b,d0){const w=wpos(R3.route,b.s,RLAT+.5);boxAA(w.x,.2,w.z,.12,.4,.12,[58,63,76]);R3.glows.push({x:w.x,y:.42,z:w.z,r:1.4,c:[255,231,168],a:.7,d:d0});}
+/* ===== mô hình xe: tập hợp các khối nguyên thủy ===== */
+function mkXf(T,h,roll,pitch){const c=Math.cos(h),s=Math.sin(h),cr=Math.cos(roll),sr=Math.sin(roll),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const dir=v=>{let x=v[0]*cp-v[1]*sp,y=v[0]*sp+v[1]*cp,z=v[2];const y2=y*cr-z*sr,z2=y*sr+z*cr;return [c*x-s*z2,y2,s*x+c*z2];};
+  return {pt:v=>{const d=dir(v);return [T[0]+d[0],T[1]+d[1],T[2]+d[2]];},dir:dir};}
+function mdraw(items,xf,d0){ // items: {t,...}
+  const L=[];items.forEach(it=>{const c=xf.pt(it.c||it.a);const cc=toCam(c[0],c[1],c[2]);L.push({z:cc[2],it:it});});L.sort((a,b)=>b.z-a.z);
+  const g=R3.g;
+  L.forEach(o=>{const it=o.it;
+    if(it.t==='box'){const rz=it.rz||0,cz=Math.cos(rz),sz=Math.sin(rz);const ax=xf.dir([cz,sz,0]),ay=xf.dir([-sz,cz,0]),az=xf.dir([0,0,1]);boxW(xf.pt(it.c),ax,ay,az,it.s[0],it.s[1],it.s[2],it.col,it.emis);}
+    else if(it.t==='sph'){const w=xf.pt(it.c),p=toCam(w[0],w[1],w[2]);if(p[2]<.35)return;const s=scr(p),R=Math.max(1,it.r*CX.fl/p[2]),fy=it.fy||1;
+      if(it.emis){const gr=g.createRadialGradient(s[0],s[1],0,s[0],s[1],R);gr.addColorStop(0,rgbs(it.col,1));gr.addColorStop(1,rgbs(it.col,.85));g.fillStyle=gr;}
+      else{const gr=g.createRadialGradient(s[0]-R*.35,s[1]-R*.4,R*.1,s[0],s[1],R),b=it.col;gr.addColorStop(0,rgbs(mixc(b,[255,255,255],.35)));gr.addColorStop(.55,rgbs(mixc(b,FOGC,fogT(p[2])).map(v=>v*.86)));gr.addColorStop(1,rgbs(b.map(v=>v*.42)));g.fillStyle=gr;}
+      g.beginPath();g.ellipse(s[0],s[1],R,R*fy,0,0,6.2832);g.fill();}
+    else if(it.t==='limb'){const a=xf.pt(it.a),b=xf.pt(it.b),pa=toCam(a[0],a[1],a[2]),pb=toCam(b[0],b[1],b[2]);if(pa[2]<.35||pb[2]<.35)return;const sa=scr(pa),sb=scr(pb),z=(pa[2]+pb[2])/2;
+      g.lineCap='round';g.lineJoin='round';g.strokeStyle=rgbs(it.col.map(v=>v*.55));g.lineWidth=Math.max(1,2*it.r*CX.fl/z);g.beginPath();g.moveTo(sa[0],sa[1]);g.lineTo(sb[0],sb[1]);g.stroke();
+      g.strokeStyle=rgbs(mixc(it.col,FOGC,fogT(z)*.6));g.lineWidth=Math.max(.8,1.55*it.r*CX.fl/z);g.beginPath();g.moveTo(sa[0],sa[1]);g.lineTo(sb[0],sb[1]);g.stroke();}
+    else if(it.t==='wheel'){const c=it.c,r=it.r,hw=it.w/2,rot=it.rot||0,slices=[-hw,0,hw];
+      const camL=(()=>{const cw=[CX.x,CX.y,CX.z],o=xf.pt([0,0,0]),az=xf.dir([0,0,1]);return dot3([cw[0]-o[0],cw[1]-o[1],cw[2]-o[2]],az)>0?1:-1;})();
+      const ordered=camL>0?[-hw,0,hw]:[hw,0,-hw];
+      ordered.forEach((zz,idx)=>{const pts=[],n=18;for(let i=0;i<n;i++){const a=i/n*6.2832;pts.push(xf.pt([c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r,c[2]+zz]));}
+        fillPoly(pts,rgbs(mixc([20,22,28],FOGC,fogT(o.z))),null);
+        if(idx===2){const rr=[];for(let i=0;i<n;i++){const a=i/n*6.2832;rr.push(xf.pt([c[0]+Math.cos(a)*r*.64,c[1]+Math.sin(a)*r*.64,c[2]+zz*1.02]));}fillPoly(rr,rgbs(mixc([156,164,178],FOGC,fogT(o.z))),null);
+          const in2=[];for(let i=0;i<n;i++){const a=i/n*6.2832;in2.push(xf.pt([c[0]+Math.cos(a)*r*.5,c[1]+Math.sin(a)*r*.5,c[2]+zz*1.03]));}fillPoly(in2,rgbs(mixc([46,50,60],FOGC,fogT(o.z))),null);
+          for(let k=0;k<5;k++){const a=rot+k*1.2566;line3(xf.pt([c[0],c[1],c[2]+zz*1.04]),xf.pt([c[0]+Math.cos(a)*r*.55,c[1]+Math.sin(a)*r*.55,c[2]+zz*1.04]),'rgb(170,178,192)',.014);}}});}
+    });}
+
+/* ===== mô hình người + xe máy ===== */
+const LEDC={off:[27,34,48],g:[34,197,94],a:[251,191,36],b:[255,212,0],r:[239,68,68]};
+function ik(s,h,l1,l2,pole){let d=[h[0]-s[0],h[1]-s[1],h[2]-s[2]];const D=Math.hypot(d[0],d[1],d[2])||1,L=Math.min(D,l1+l2-.002);d=d.map(v=>v/D);
+  const a=(L*L+l1*l1-l2*l2)/(2*L),hh=Math.sqrt(Math.max(0,l1*l1-a*a));let pd=pole[0]*d[0]+pole[1]*d[1]+pole[2]*d[2],pn=[pole[0]-d[0]*pd,pole[1]-d[1]*pd,pole[2]-d[2]*pd];const pl=Math.hypot(pn[0],pn[1],pn[2])||1;pn=pn.map(v=>v/pl);
+  return [s[0]+d[0]*a+pn[0]*hh,s[1]+d[1]*a+pn[1]*hh,s[2]+d[2]*a+pn[2]*hh];}
+function bikeItems(o,st){
+  const I=[],B=o.body,Bd=B.map(v=>v*.72),dk=[22,24,30],ch=[184,190,200];
+  const hl=st.light!==false;
+  I.push({t:'wheel',c:[-.62,.27,0],r:.27,w:.1,rot:st.wr},{t:'wheel',c:[.62,.27,0],r:.27,w:.1,rot:st.wr});
+  I.push({t:'box',c:[.08,.27,0],s:[.72,.07,.38],col:dk},{t:'box',c:[-.38,.52,0],s:[.86,.34,.36],col:B},{t:'box',c:[-.78,.64,0],s:[.34,.26,.3],col:B},
+    {t:'box',c:[-.32,.74,0],s:[.72,.11,.3],col:[26,28,34]},{t:'box',c:[.4,.62,0],s:[.1,.72,.38],col:B,rz:-.22},{t:'box',c:[.64,.66,0],s:[.4,.03,.2],col:B,rz:-.1},{t:'box',c:[-.62,.62,0],s:[.4,.03,.2],col:Bd,rz:.1},
+    {t:'box',c:[-.98,.72,0],s:[.06,.1,.2],col:[255,59,48],emis:true},{t:'box',c:[.22,.44,.2],s:[.4,.06,.04],col:ch},{t:'box',c:[.22,.44,-.2],s:[.4,.06,.04],col:ch});
+  [-.12,.12].forEach(z=>I.push({t:'limb',a:[.62,.27,z],b:[.46,1.0,z],r:.03,col:ch}));
+  I.push({t:'limb',a:[.46,1.0,-.34],b:[.46,1.0,.34],r:.03,col:dk},{t:'sph',c:[.52,.96,0],r:.1,col:[210,216,228]},{t:'sph',c:[.58,.95,0],r:.07,col:[255,246,207],emis:true});
+  [-.3,.3].forEach(z=>I.push({t:'limb',a:[.46,1.0,z*.9],b:[.42,1.2,z*1.0+(z>0?.05:-.05)],r:.015,col:ch}));
+  // người
+  const R=o.rider,fa=st.fall||0,sx=-.3;
+  const hip=[-.3,.8,0],sh=[-.14,1.34,0];
+  I.push({t:'limb',a:hip,b:sh,r:.16,col:R.jacket},{t:'box',c:[-.45,1.22,0],s:[.22,.36,.32],col:R.bag||R.jacketD},{t:'limb',a:sh,b:[-.08,1.46,0],r:.07,col:[217,166,121]},
+    {t:'sph',c:[-.04,1.62,0],r:.17,col:R.helmet},{t:'sph',c:[.07,1.6,0],r:.12,col:R.visor,fy:.8});
+  if(R.mask)I.push({t:'sph',c:[.02,1.5,0],r:.09,col:R.mask});
+  [-1,1].forEach(z=>{let foot=[.32,.3,.2*z],knee=[.12,.88,.22*z];
+    if(st.kick&&z<0){foot=[.35+.3*st.kick,.55+.12*st.kick,-.35-.9*st.kick];knee=[.1,.9,-.25-.2*st.kick];}
+    I.push({t:'limb',a:[-.3,.78,.12*z],b:knee,r:.075,col:R.pants},{t:'limb',a:knee,b:foot,r:.065,col:R.pants},{t:'box',c:[foot[0]+.05,foot[1]-.03,foot[2]],s:[.26,.08,.1],col:[27,29,34]});});
+  [-1,1].forEach(z=>{const s0=[-.12,1.3,.2*z];let hand=[.46,1.02,.3*z];
+    if(z>0&&st.pr>0){const tgt=[.5,1.21-(st.hold?.03:0),.02];hand=[hand[0]+(tgt[0]-hand[0])*st.pr,hand[1]+(tgt[1]-hand[1])*st.pr,hand[2]+(tgt[2]-hand[2])*st.pr];}
+    if(z<0&&st.kick){hand=[.55,1.2,-.75*st.kick-.2];}
+    const el=ik(s0,hand,.3,.3,[0,-.4,z*.9]);I.push({t:'limb',a:s0,b:el,r:.065,col:R.jacket},{t:'limb',a:el,b:hand,r:.055,col:R.jacketD},{t:'sph',c:hand,r:.05,col:[217,166,121]});});
+  // chip
+  if(st.mt>0){const cy=1.16+(1-st.mt)*1.6,cx=.5,alive=st.alive,lc=LEDC[st.led]||LEDC.off,lcol=alive?lc:LEDC.off;
+    I.push({t:'box',c:[cx,cy,0],s:[.15,.075,.13],col:alive?[24,26,32]:[60,22,22],emis:false},{t:'box',c:[cx,cy-.039,0],s:[.16,.01,.14],col:[255,212,0],emis:true});
+    if(alive){I.push({t:'sph',c:[cx,cy+.045-(st.hold?.012:0),-.01],r:.032,col:st.hold?[255,70,70]:[217,35,42],emis:true},{t:'sph',c:[cx-.078,cy+.012,.04],r:.016,col:lcol,emis:true});}
+    st.ledPos=[cx-.078,cy+.012,.04];st.ledCol=lcol;st.alive=alive;}
+  return I;}
+function carItems(c){const I=[];[[-1.25,-.8],[-1.25,.8],[1.25,-.8],[1.25,.8]].forEach(w=>I.push({t:'wheel',c:[w[0],.32,w[1]*.92],r:.32,w:.2,rot:0}));
+  I.push({t:'box',c:[0,.62,0],s:[4.0,.6,1.7],col:c.col},{t:'box',c:[-.15,1.12,0],s:[2.1,.55,1.5],col:[30,38,56]},{t:'box',c:[-.15,1.4,0],s:[2.0,.06,1.46],col:c.col},{t:'box',c:[-1.95,.7,0],s:[.1,.15,1.3],col:[255,59,48],emis:true},{t:'box',c:[2.0,.62,.55],s:[.08,.14,.3],col:[255,240,200],emis:true},{t:'box',c:[2.0,.62,-.55],s:[.08,.14,.3],col:[255,240,200],emis:true});
+  return I;}
+
+/* ===== trời, mặt đất ===== */
+function buildSky(){const r=rngf(5),sk=[],st=[];for(let a=0;a<6.2832;){const w=.05+r()*.09;sk.push({a:a,w:w,h:.04+r()*r()*.3,wins:r()});a+=w+r()*.02;}
+  for(let i=0;i<110;i++)st.push({x:r(),y:r()*.8,s:.5+r()*1.4});return {sk:sk,st:st};}
+function drawSky(){const g=R3.g,W=R3.W,H=R3.H,c=CX;
+  const hp=toCam(c.x+Math.cos(R3.th)*1e4,c.y,c.z+Math.sin(R3.th)*1e4),hy=Math.min(H*1.5,Math.max(-H,scr(hp)[1]));R3.hy=hy;
+  const gr=g.createLinearGradient(0,Math.min(0,hy-H),0,hy);gr.addColorStop(0,'#100f0d');gr.addColorStop(.6,'#292826');gr.addColorStop(1,'#3a3f78');g.fillStyle=gr;g.fillRect(0,0,W,Math.max(hy,0)+1);
+  const th=R3.th;
+  R3.sky.st.forEach(s=>{const x=((s.x*W*1.6-th*c.fl*.9)%(W*1.6)+W*1.6)%(W*1.6)-W*.3,y=hy-s.y*c.fl*1.1;if(x<0||x>W||y<0||y>hy)return;g.fillStyle='rgba(255,255,255,'+(.25+.4*((s.x*37)%1))+')';g.fillRect(x,y,s.s,s.s);});
+  let md=.7-th;while(md>3.14159)md-=6.2832;while(md<-3.14159)md+=6.2832;
+  if(Math.abs(md)<1.1){const mx=W/2+c.fl*Math.tan(md),my=hy-c.fl*.55,mg=g.createRadialGradient(mx,my,0,mx,my,c.fl*.28);mg.addColorStop(0,'rgba(255,245,215,.35)');mg.addColorStop(1,'rgba(255,245,215,0)');g.fillStyle=mg;g.beginPath();g.arc(mx,my,c.fl*.28,0,6.2832);g.fill();
+    g.fillStyle='#f4efd9';g.beginPath();g.arc(mx,my,c.fl*.03,0,6.2832);g.fill();g.fillStyle='#d3cdb6';g.beginPath();g.arc(mx-c.fl*.008,my+c.fl*.006,c.fl*.007,0,6.2832);g.fill();}
+  // thành phố phía xa
+  const hg=g.createLinearGradient(0,hy-c.fl*.25,0,hy);hg.addColorStop(0,'rgba(255,170,90,0)');hg.addColorStop(1,'rgba(255,170,90,.22)');g.fillStyle=hg;g.fillRect(0,hy-c.fl*.25,W,c.fl*.25);
+  R3.sky.sk.forEach(b=>{let d=b.a-th;while(d>3.14159)d-=6.2832;while(d<-3.14159)d+=6.2832;if(Math.abs(d)>1.2)return;
+    const x0=W/2+c.fl*Math.tan(d),x1=W/2+c.fl*Math.tan(d+b.w),h=b.h*c.fl;g.fillStyle='#2c2b29';g.fillRect(x0,hy-h,x1-x0+1,h+2);
+    if(b.wins>.3){g.fillStyle='rgba(255,210,130,.5)';for(let yy=hy-h+4;yy<hy-4;yy+=7)for(let xx=x0+3;xx<x1-3;xx+=6)if(((xx*7+yy*13)|0)%5===0)g.fillRect(xx,yy,2,3);}});
+  const fg=g.createLinearGradient(0,hy-60,0,hy+4);fg.addColorStop(0,'rgba(58,63,120,0)');fg.addColorStop(1,'rgba(58,63,120,.7)');g.fillStyle=fg;g.fillRect(0,hy-60,W,64);
+  g.fillStyle='#21201e';g.fillRect(0,Math.max(0,hy),W,H);}
+function strip(k,s0,s1,a,b,col){const A=wpos(k,s0,a),B=wpos(k,s1,a),C=wpos(k,s1,b),D=wpos(k,s0,b);
+  fillPoly([[A.x,0,A.z],[B.x,0,B.z],[C.x,0,C.z],[D.x,0,D.z]],col);}
+function drawGround(){const k=R3.route,A=k==='A',s=S.s;let s0=s-70;
+  const road=A?[50,54,66]:[40,43,52],walk=[84,88,104],yard=[54,58,74],far=[28,32,44];
+  const loS=Math.max(-60,s-90),hiS=Math.min(RT[k].len+90,s+300);
+  const stepf=x=>x>s+120?20:x>s+50?10:6;
+  for(let a=loS;a<hiS;){const st=stepf(a),b=Math.min(a+st,hiS),m=toCam(...(()=>{const w=wpos(k,(a+b)/2,0);return [w.x,0,w.z];})())[2];
+    if(m>-30){const d=Math.max(m,0);
+      strip(k,a,b,-70,FRONT_L,fogged(far,d));strip(k,a,b,FRONT_L,-6.1,fogged(yard,d));strip(k,a,b,-6.1,-4.6,fogged(walk,d));strip(k,a,b,-4.6,RLAT,fogged(road,d));
+      strip(k,a,b,RLAT,4.4,fogged(walk,d));strip(k,a,b,4.4,FRONT_R,fogged(yard,d));strip(k,a,b,FRONT_R,70,fogged(far,d));
+      const ia=Math.floor(a/9)*9;
+      for(let q=ia;q<b;q+=9){if(q<a-.1)continue;strip(k,q,q+4.2,-1.48,-1.32,fogged([226,228,236],d));}
+      strip(k,a,b,1.55,1.68,fogged([200,204,214],d));strip(k,a,b,-4.5,-4.38,fogged([200,204,214],d));
+      strip(k,a,b,-.08*0+1.9,2.0,fogged([110,114,128],d));strip(k,a,b,-4.7,-4.6,fogged([110,114,128],d));}
+    a=b;}
+  if(k==='B'){// nắp cống
+    const w=wpos(k,MAN,0),g=R3.g;const pts=[],pts2=[];for(let i=0;i<20;i++){const an=i/20*6.2832;pts.push([w.x+Math.cos(an)*.62,0,w.z+Math.sin(an)*.62]);pts2.push([w.x+Math.cos(an)*.5,0,w.z+Math.sin(an)*.5]);}
+    fillPoly(pts,'#ffd400','#7a6500',1);fillPoly(pts2,'#31302e');for(let i=-2;i<=2;i++)fillPoly([[w.x-.42,0,w.z+i*.11-.025],[w.x+.42,0,w.z+i*.11-.025],[w.x+.42,0,w.z+i*.11+.025],[w.x-.42,0,w.z+i*.11+.025]],'#5a606c');}
+}
+function drawPots(){const k=R3.route;(S.pot||[]).forEach(p=>{if(p.s<S.s-25||p.s>S.s+220)return;const w=wpos(k,p.s,p.lat),rr=.3+.38*p.size;
+  [[1.35,[96,100,112]],[1,[10,12,18]]].forEach(q=>{const pts=[];for(let i=0;i<14;i++){const a=i/14*6.2832,wob=1+.16*Math.sin(i*2.7+p.s);pts.push([w.x+Math.cos(a)*rr*q[0]*wob*1.25,0,w.z+Math.sin(a)*rr*q[0]*wob]);}fillPoly(pts,rgbs(q[1]));});});}
+function poolsPass(){drawPots();const g=R3.g;g.globalCompositeOperation='lighter';R3.wlamps.forEach(l=>{const fl=l.fl;[[7.4,.05],[5.2,.08],[3.2,.11],[1.8,.14]].forEach(q=>{const pts=[];for(let i=0;i<16;i++){const a=i/16*6.2832;pts.push([l.x+Math.cos(a)*q[0],0,l.z+Math.sin(a)*q[0]]);}fillPoly(pts,'rgba(255,196,120,'+q[1]*fl+')');});});g.globalCompositeOperation='source-over';}
+/* ===== hiệu ứng 2D ===== */
+function drawFx(now,dt){const g=R3.g,W=R3.W,H=R3.H;
+  if(S.speed>10&&R3.mode!=='map'&&R3.mode!=='chip'){const a=Math.min(.2,(S.speed-10)/60);g.strokeStyle='rgba(255,255,255,'+a+')';g.lineWidth=1.3;const r=rngf((now/60)|0);for(let i=0;i<20;i++){const an=r()*6.2832,r0=.5+r()*.15,r1=r0+.1+r()*.2,cx=W/2,cy=R3.hy*.8+H*.1;g.beginPath();g.moveTo(cx+Math.cos(an)*W*r0,cy+Math.sin(an)*H*r0);g.lineTo(cx+Math.cos(an)*W*r1,cy+Math.sin(an)*H*r1);g.stroke();}}
+  const vg=g.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,H*1.0);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(2,4,14,.55)');g.fillStyle=vg;g.fillRect(0,0,W,H);
+  if(S.sos){const p=.5+.5*Math.sin(now/180),eg=g.createRadialGradient(W/2,H/2,H*.4,W/2,H/2,H*.95);eg.addColorStop(0,'rgba(255,40,40,0)');eg.addColorStop(1,'rgba(255,40,40,'+(.18+.22*p)+')');g.fillStyle=eg;g.fillRect(0,0,W,H);}
+  // chip inset
+  if(R3.mode!=='chip'&&(S.hold||S.sos||!S.chip.alive||S.ask)){const w=Math.min(W*.22,170),h=w*.62,x=W-w-14,y=14;g.fillStyle='rgba(10,12,18,.85)';g.fillRect(x,y,w,h);g.strokeStyle='#ffd400';g.lineWidth=2;g.strokeRect(x,y,w,h);
+    const cx=x+w*.36,cy=y+h*.5,rr=h*.28,alive=S.chip.alive;g.fillStyle=alive?'#d9232a':'#4a1a1a';g.beginPath();g.arc(cx,cy,rr*(S.hold?.9:1),0,6.2832);g.fill();g.strokeStyle='#6b0f13';g.lineWidth=2;g.stroke();
+    if(S.hold){g.strokeStyle='#ffd400';g.lineWidth=4;g.beginPath();g.arc(cx,cy,rr+6,-1.5708,-1.5708+6.2832*Math.min(1,S.hold.ms/HOLD_MS));g.stroke();}
+    const lc=LEDC[S.chip.led]||LEDC.off,on=alive&&(S.chip.led==='g'||S.chip.led==='r'||(now%600)<300);g.fillStyle=rgbs(alive&&on?lc:LEDC.off);g.beginPath();g.arc(x+w*.78,cy,rr*.4,0,6.2832);g.fill();
+    if(alive&&on&&S.chip.led!=='off'){g.fillStyle=rgbs(lc,.25);g.beginPath();g.arc(x+w*.78,cy,rr*.9,0,6.2832);g.fill();}
+    if(!alive){g.strokeStyle='#ff6b6b';g.lineWidth=2;g.beginPath();g.moveTo(x+8,y+8);g.lineTo(x+w-8,y+h-8);g.moveTo(x+w-8,y+8);g.lineTo(x+8,y+h-8);g.stroke();}}
+  if(!S.net){const x=W/2,y=34;g.strokeStyle='#ff8a3d';g.lineWidth=3.2;g.lineCap='round';[[16,1.1],[10,1.1],[4,1.1]].forEach(q=>{g.beginPath();g.arc(x,y+14,q[0],-1.5708-q[1],-1.5708+q[1]);g.stroke();});g.fillStyle='#ff8a3d';g.beginPath();g.arc(x,y+14,2.6,0,6.2832);g.fill();g.strokeStyle='#ff3b30';g.beginPath();g.moveTo(x-18,y+22);g.lineTo(x+18,y-8);g.stroke();}
+}
+function xfOf(k,s,lat,roll,pitch,yoff){const w=wpos(k,s,lat);return mkXf([w.x,yoff||0,w.z],w.h,roll||0,pitch||0);}
+
+/* ===== khởi tạo, camera, vòng vẽ ===== */
+function init3D(){
+  const host=$('scene3d'),cv=document.createElement('canvas');host.insertBefore(cv,host.firstChild);
+  R3={cv:cv,g:cv.getContext('2d'),W:2,H:2,route:null,world:null,drag:{az:0,pitch:0,on:false},mode:'chase',started:false,lean:0,prevH:0,wrR:0,wrT:0,sky:buildSky(),glows:[],wlamps:[],
+    cam:{x:0,z:0,h:0,az:0,pitch:.2,dist:6,ty:1,fwd:0},oc:[{d:60,c:[192,70,59]},{d:150,c:[61,110,165]},{d:240,c:[216,210,192]}],prevTs:0,th:0,hy:0,last:performance.now()};
+  let px=0,py=0;
+  cv.addEventListener('pointerdown',e=>{R3.drag.on=true;px=e.clientX;py=e.clientY;cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',e=>{if(!R3.drag.on)return;R3.drag.az-=(e.clientX-px)*.006;R3.drag.pitch+=(e.clientY-py)*.004;px=e.clientX;py=e.clientY;});
+  cv.addEventListener('pointerup',()=>{R3.drag.on=false;});cv.addEventListener('dblclick',()=>{R3.drag.az=0;R3.drag.pitch=0;});
+  window.addEventListener('resize',()=>{if(VIEW==='3d')resize3D();});
+  return true;}
+function resize3D(){if(!R3)return;const h=$('scene3d'),w=h.clientWidth,hh=h.clientHeight;if(!w||!hh)return;const d=Math.min(window.devicePixelRatio||1,1.5);R3.cv.width=Math.round(w*d);R3.cv.height=Math.round(hh*d);R3.W=R3.cv.width;R3.H=R3.cv.height;}
+function setCam(n){if(!R3)return;R3.mode=n;R3.drag.az=0;R3.drag.pitch=0;document.querySelectorAll('[data-cam]').forEach(b=>b.classList.toggle('on',b.dataset.cam===n));}
+function setView(v){VIEW=(v==='3d'&&R3)?'3d':(v==='real'&&RL)?'real':'2d';
+  $('scene3d').style.display=VIEW==='3d'?'block':'none';$('scene2d').style.display=VIEW==='2d'?'block':'none';$('sceneReal').style.display=VIEW==='real'?'block':'none';
+  $('camBar').style.display=VIEW==='3d'?'inline':'none';$('realBar').style.display=VIEW==='real'?'inline':'none';
+  $('v3d').classList.toggle('on',VIEW==='3d');$('v2d').classList.toggle('on',VIEW==='2d');$('vreal').classList.toggle('on',VIEW==='real');
+  if(VIEW==='3d'){resize3D();R3.started=false;}
+  if(VIEW==='real'){RL.map.invalidateSize();if(!RL.follow)RL.fit();syncRealBar();}}
+const angL=(a,b,t)=>{let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return a+d*t;};
+function update3D(dt){
+  if(!R3||VIEW!=='3d')return;const r=R3,g=r.g,now=performance.now();if(!r.W||r.W<10){resize3D();return;}
+  dt=Math.min(dt||.016,.06);
+  if(r.route!==S.route||!r.world){r.route=S.route;r.world=buildR3(S.route);r.started=false;}
+  const k=S.route,A=k==='A',W=r.world,len=RT[k].len;
+  const fe=S.fall>0?1-Math.pow(1-S.fall,2):0,th=S.thief;
+  const q0=rp(k,S.s,0);let dh=q0.h-r.prevH;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;r.prevH=q0.h;
+  r.lean=lerp(r.lean,clamp(dh/Math.max(dt,.001)*.22*(S.speed/CRUISE)+(S.latV||0)*.06,-.3,.3),.15);
+  const wR=wpos(k,S.s,S.lat||0);
+  // camera
+  const pr=CAMS[r.mode]||CAMS.chase,cm=r.cam,map=r.mode==='map';
+  const hT=map?-1.5708:wR.h,tx=wR.x+(map?0:Math.cos(wR.h)*pr.fwd),tz=wR.z+(map?0:Math.sin(wR.h)*pr.fwd);
+  const pitchT=clamp(pr.pitch+r.drag.pitch,.03,1.5),azT=(map?0:pr.az)+r.drag.az;
+  if(!r.started){cm.x=tx;cm.z=tz;cm.h=hT;cm.az=azT;cm.pitch=pitchT;cm.dist=pr.dist;cm.ty=pr.ty;r.started=true;}
+  else{const f=Math.min(1,dt*7);cm.x=lerp(cm.x,tx,Math.min(1,dt*14));cm.z=lerp(cm.z,tz,Math.min(1,dt*14));cm.h=angL(cm.h,hT,Math.min(1,dt*6));cm.az=lerp(cm.az,azT,f);cm.pitch=lerp(cm.pitch,pitchT,f);cm.dist=lerp(cm.dist,pr.dist,f);cm.ty=lerp(cm.ty,pr.ty,f);}
+  setupCam(r,{x:cm.x,z:cm.z},cm.h,cm.az,cm.pitch,cm.dist,cm.ty);
+  r.th=Math.atan2(CX.f[2],CX.f[0]);
+  r.glows=[];r.wlamps=[];
+  const ox=S.s;
+  W.lamps.forEach(l=>{if(!l.lit||l.s<ox-80||l.s>ox+260)return;const lat=l.side>0?RLAT+1.0:LLAT-1.0,w=wpos(k,l.s,lat),sg=l.side>0?-1:1;
+    r.wlamps.push({x:w.x-Math.sin(w.h)*1.7*sg,z:w.z+Math.cos(w.h)*1.7*sg,fl:l.flick?(Math.floor(now/160)%9<2?.25:1):1});});
+  drawSky();drawGround();poolsPass();
+  // thu thập vật thể
+  const O=[];const add=(x,y,z,fn,key,nc)=>{const p=toCam(x,y,z);if(nc&&Math.hypot(x-CX.x,z-CX.z)<nc)return;const dz=key==null?p[2]:key;if(dz<-6||dz>200)return;if(Math.abs(p[0])>Math.max(p[2],1)*2.4+30)return;O.push({z:dz,d:Math.max(0,p[2]),fn:fn});};
+  const near=s=>s>ox-90&&s<ox+270;
+  W.houses.forEach(h=>{if(!near(h.s))return;const cl=(h.side>0?FRONT_R:FRONT_L)+h.side*h.d/2,w=wpos(k,h.s,cl);add(w.x,h.H/2,w.z,d=>drawHouse(h,d));});
+  W.special.forEach(sp=>{if(!near(sp.s))return;const cl=(sp.side>0?FRONT_R:FRONT_L)+sp.side*sp.d/2,w=wpos(k,sp.s,cl);add(w.x,sp.H/2,w.z,d=>drawSpecial(sp,d));});
+  W.trees.forEach(t=>{if(!near(t.s))return;const w=wpos(k,t.s,t.lat);add(w.x,t.h*.5,w.z,d=>drawTree(t,d),null,7);});
+  W.lamps.forEach(l=>{if(!near(l.s))return;const w=wpos(k,l.s,l.side>0?RLAT+1:LLAT-1);add(w.x,3,w.z,d=>drawLamp(l,d),null,3);});
+  W.poles.forEach((p,i)=>{if(!near(p.s)||(A&&p.s>TUN0-24&&p.s<TUN1+24))return;const w=wpos(k,p.s,LLAT-1.7),pn=W.poles[i+1];add(w.x,4,w.z,d=>drawPole(p,d,pn&&!(A&&pn.s>TUN0-24&&pn.s<TUN1+24)?pn:null));});
+  W.bolls.forEach(b=>{if(!near(b.s))return;const w=wpos(k,b.s,RLAT+.5);add(w.x,.2,w.z,d=>drawBoll(b,d));});
+  if(A){for(let s=TUN0-24;s<TUN1+24;s+=14){const s2=Math.min(s+14,TUN1+24);if(!near(s))continue;const w=wpos(k,s2,0),pp=toCam(w.x,0,w.z),w1=wpos(k,s,0),p1=toCam(w1.x,0,w1.z);add(w.x,3,w.z,()=>drawTun(s,s2,s===TUN0-24),Math.max(pp[2],p1[2])+.5);}}
+  // xe
+  const bikeState=(o,x)=>Object.assign({light:true},x);
+  const riderO={body:[232,220,192],rider:{jacket:[226,104,90],jacketD:[170,66,56],helmet:[240,240,244],visor:[40,46,60],pants:[44,52,80],bag:[60,92,146]}};
+  const thiefO={body:[58,64,78],rider:{jacket:[36,38,46],jacketD:[24,26,32],helmet:[30,30,34],visor:[12,12,16],pants:[22,24,30],mask:[16,16,20]}};
+  const blink=(now%600)<300,lc=S.chip.led,mt=S.mount==null?1:S.mount,alive=S.chip.alive;
+  const press=(!!S.hold||(now-(S.tapAt||0)<700))&&mt>0&&alive?1:0;
+  r.wrR-=S.speed*dt*.45*2/.54;
+  // người lái
+  {const roll=(fe>0?S.fallDir*fe*(Math.PI/2-.12):r.lean),bump=S.bump||0,yo=fe*.3+Math.sin(bump*Math.PI)*.18,xf=xfOf(k,S.s,(S.lat||0)+(fe>0?fe*S.fallDir*.6:0),roll,Math.sin(bump*16)*.08*bump,yo);
+    const st={wr:r.wrR,pr:press,hold:!!S.hold,mt:mt,alive:alive,led:(lc==='a'||lc==='b')&&!blink?'off':lc,fall:fe};
+    const items=bikeItems(riderO,st);add(wR.x,.8,wR.z,d=>{mdraw(items,xf,d);
+      const hw=xf.pt([.75,.9,0]);const f=th&&th.mode==='off'?1:1;R3.glows.push({x:hw[0],y:hw[1],z:hw[2],r:1.3,c:[255,238,190],a:.5,d:d});
+      if(alive&&st.ledPos&&st.led!=='off'){const lp=xf.pt(st.ledPos);R3.glows.push({x:lp[0],y:lp[1],z:lp[2],r:.28,c:LEDC[st.led]||LEDC.off,a:.9,d:d});}
+      const tl=xf.pt([-1.0,.72,0]);R3.glows.push({x:tl[0],y:tl[1],z:tl[2],r:.45,c:[255,50,40],a:.5,d:d});
+      if(S.speed>2&&fe<.1)beam(xf,d);R3.riderPt=xf.pt([-.1,1.4,0]);R3.chipPt=xf.pt([.5,1.3,0]);});}
+  // kẻ lạ
+  if(th&&th.mode!=='off'){const sp=Math.abs(th.s-r.prevTs)/Math.max(dt,.001);r.prevTs=th.s;r.wrT-=sp*dt*.45*2/.54;
+    const kk=th.mode==='kick'?clamp(Math.min(1,(th.k||0)*2.2),0,1):0,w=wpos(k,th.s,th.lat),xf=xfOf(k,th.s,th.lat,th.lean||0,0,0);
+    const st={wr:r.wrT,pr:0,mt:0,alive:true,led:'off',kick:kk},items=bikeItems(thiefO,st);add(w.x,.8,w.z,d=>{mdraw(items,xf,d);const hw=xf.pt([.75,.9,0]);R3.glows.push({x:hw[0],y:hw[1],z:hw[2],r:1.8,c:[255,238,190],a:.55,d:d});const tl=xf.pt([-1.0,.72,0]);R3.glows.push({x:tl[0],y:tl[1],z:tl[2],r:.9,c:[255,50,40],a:.6,d:d});});}
+  // xe ngược chiều (tuyến A)
+  if(A){r.oc.forEach(o=>{o.d-=(S.speed*.5+14)*dt*2;if(o.d<-80)o.d+=420;const s=S.s+o.d;if(s<-60||s>len+60||(s>TUN0-24&&s<TUN1+24&&false))return;const w=wpos(k,s,-3.3),xf=mkXf([w.x,0,w.z],w.h+Math.PI,0,0),items=carItems({col:o.c});
+      add(w.x,.8,w.z,d=>{mdraw(items,xf,d);[-.55,.55].forEach(z=>{const p=xf.pt([2.1,.62,z]);R3.glows.push({x:p[0],y:p[1],z:p[2],r:1.2,c:[255,240,200],a:.7,d:d});});});});}
+  // kẹt xe
+  if(S.jam&&A){[[JAM-2,.3,[160,60,58]],[JAM+10,-.1,[70,100,150]],[JAM+22,.4,[205,200,186]],[JAM+34,0,[90,120,90]],[JAM+8,-3.2,[200,170,60]],[JAM+26,-3.0,[120,70,140]]].forEach(c=>{const w=wpos(k,c[0],c[1]),xf=mkXf([w.x,0,w.z],w.h,0,0),items=carItems({col:c[2]});
+      add(w.x,.8,w.z,d=>{mdraw(items,xf,d);[-.55,.55].forEach(z=>{const p=xf.pt([-2.0,.7,z]);R3.glows.push({x:p[0],y:p[1],z:p[2],r:2.2,c:[255,40,30],a:.95,d:d});});});});}
+  O.sort((a,b)=>b.z-a.z);r.nO=O.length;O.forEach(o=>{try{o.fn(o.d);}catch(e){r.err=e.stack;}});
+  // phát sáng
+  g.globalCompositeOperation='lighter';r.glows.forEach(q=>glow(q.x,q.y,q.z,q.r,q.c,q.a*(1-fogT(q.d)*.8)));g.globalCompositeOperation='source-over';
+  // 💥 và vòng SOS
+  const bp=r.riderPt?toCam(r.riderPt[0],r.riderPt[1],r.riderPt[2]):null;
+  if(S.sos&&bp&&bp[2]>.4){const s0=scr(bp);if(!S.sos.rt)S.sos.rt=now;for(let i=0;i<3;i++){const kk=(((now-S.sos.rt)/2200)+i/3)%1,R=(.4+kk*5)*CX.fl/bp[2];g.strokeStyle='rgba(255,70,70,'+((1-kk)*.9)+')';g.lineWidth=3;g.beginPath();g.ellipse(s0[0],s0[1]-.6*CX.fl/bp[2],R,R*.42,0,0,6.2832);g.stroke();}
+    g.fillStyle='rgba(255,60,60,.95)';g.font="800 "+Math.max(14,CX.fl/bp[2]*.3)+"px 'Barlow Condensed',sans-serif";g.textAlign='center';g.fillText('SOS',s0[0],s0[1]-1.6*CX.fl/bp[2]);}
+  if(S.crash>0&&bp&&bp[2]>.4){const s0=scr(bp),R=(1.2+(1.2-S.crash)*1.8)*CX.fl/bp[2],a=clamp(S.crash,0,1);g.save();g.translate(s0[0],s0[1]);g.globalAlpha=a;g.fillStyle='#ffd400';g.beginPath();for(let i=0;i<16;i++){const rr=i%2?R*.5:R,an=i/16*6.2832;g.lineTo(Math.cos(an)*rr,Math.sin(an)*rr*.8);}g.closePath();g.fill();g.fillStyle='#ff5a1f';g.beginPath();for(let i=0;i<16;i++){const rr=i%2?R*.25:R*.62,an=i/16*6.2832;g.lineTo(Math.cos(an)*rr,Math.sin(an)*rr*.8);}g.closePath();g.fill();
+    g.strokeStyle='#fff3b0';g.lineWidth=2;const rs=rngf((now/50)|0);for(let i=0;i<10;i++){const an=rs()*6.2832,l1=R*(1+rs()*.3),l2=l1+R*(.3+rs()*.5);g.beginPath();g.moveTo(Math.cos(an)*l1,Math.sin(an)*l1);g.lineTo(Math.cos(an)*l2,Math.sin(an)*l2);g.stroke();}g.restore();}
+  drawFx(now,dt);
+}
+function beam(xf,d){const g=R3.g;g.globalCompositeOperation='lighter';
+  [[22,.07,5],[14,.07,3.6],[8,.08,2.4]].forEach(q=>{const a=xf.pt([.8,0,0]),b=xf.pt([q[0],0,-q[2]]),c2=xf.pt([q[0],0,q[2]]),pts=[a,b,c2];fillPoly(pts,'rgba(255,238,190,'+q[1]+')');});g.globalCompositeOperation='source-over';}
+function drawTun(s0,s1,first){const k=R3.route,Lw=-5.4,Rw=2.7,Ht=6.2;
+  const P=(s,lat,y)=>{const w=wpos(k,s,lat);return [w.x,y,w.z];};
+  const m=toCam(...(()=>{const w=wpos(k,(s0+s1)/2,0);return [w.x,2,w.z];})())[2],d=Math.max(0,m);
+  fillPoly([P(s0,Lw,0),P(s1,Lw,0),P(s1,Lw,Ht),P(s0,Lw,Ht)],fogged([72,77,92],d));fillPoly([P(s0,Rw,0),P(s1,Rw,0),P(s1,Rw,Ht),P(s0,Rw,Ht)],fogged([66,71,86],d));
+  fillPoly([P(s0,Lw,Ht),P(s1,Lw,Ht),P(s1,Rw,Ht),P(s0,Rw,Ht)],fogged([42,46,60],d));
+  fillPoly([P(s0,Lw,.9),P(s1,Lw,.9),P(s1,Lw,1.2),P(s0,Lw,1.2)],fogged([230,200,60],d));fillPoly([P(s0,Rw,.9),P(s1,Rw,.9),P(s1,Rw,1.2),P(s0,Rw,1.2)],fogged([230,200,60],d));
+  const w=wpos(k,(s0+s1)/2,-1.2);R3.glows.push({x:w.x,y:Ht-.3,z:w.z,r:4.5,c:[255,226,160],a:.4,d:d});
+  fillPoly([P(s0+2,-3,Ht-.04),P(s1-2,-3,Ht-.04),P(s1-2,-2.4,Ht-.04),P(s0+2,-2.4,Ht-.04)],fogged([255,236,190],d),null);
+  if(first){const sp=(a,b,y0,y1,c)=>fillPoly([P(s0,a,y0),P(s0,b,y0),P(s0,b,y1),P(s0,a,y1)],fogged(c,d));
+    sp(Lw-.9,Rw+.9,Ht,Ht+1.6,[86,92,110]);sp(Lw-.9,Lw,0,Ht,[86,92,110]);sp(Rw,Rw+.9,0,Ht,[86,92,110]);sp(-4.2,1.6,Ht+.2,Ht+1.4,[15,94,168]);
+    txt3('HẦM CHUI',P(s0,-4.2,Ht+1.4),P(s0,1.6,Ht+1.4),P(s0,-4.2,Ht+.2),'#fff',d);}}
+
+/* ===== 18. TÊN NGƯỜI DÙNG, GÓI TIN, MẤT KẾT NỐI ===== */
+const P={name:'Mai',phone:'0901 234 567',rname:'Mẹ Lan',rphone:'0912 345 678'};
+function nm(s){const a=(P.name||'').trim()||'Mai',b=(P.rname||'').trim()||'Mẹ Lan';if(a==='Mai'&&b==='Mẹ Lan')return s;
+  return s.split('Mẹ Lan').join('\u0002').split('Mai').join('\u0001').split('\u0001').join(a).split('\u0002').join(b);}
+function applyNames(){setT('uWho','('+nm('Mai')+')');setT('rWho','('+nm('Mẹ Lan')+', được cấp quyền)');const t=$('t_rider');if(t)t.textContent=nm('Bạn (Mai)');}
+const TUN0=RT.A.len*.38, TUN1=RT.A.len*.52;
+function doBeat(){
+  const c=S.cloud,chipOK=S.chip.on&&S.chip.alive&&S.net,phoneOK=S.phone.alive&&S.net,b={t:S.clock,s:S.s,route:S.route,speed:S.speed,vib:Math.max(S.peak,(S.lastImpact&&performance.now()-S.lastImpact.t<5000)?S.lastImpact.v:0)};S.peak=0;
+  if(chipOK||phoneOK){
+    if(c.lost||c.buf.length){const n=c.buf.length;c.buf.forEach(x=>c.hist.unshift(x));c.buf=[];
+      if(c.lost){c.lost=false;c.longDone=false;log('Có sóng lại: nhận bù '+n+' gói dữ liệu chip đã lưu cục bộ. Hệ thống xác nhận chỉ là tạm mất sóng.','g');addFeed('ok','Đã kết nối lại','Nhận bù '+n+' gói dữ liệu · không có va đập, không có SOS');}}
+    c.last=b;c.hist.unshift(b);c.hist.length=Math.min(c.hist.length,8);if(S.tab==='store'&&S.rs==='live')renderR();
+  }else if(S.chip.alive||S.phone.alive){c.buf.push(b);}
+}
+function watchdog(){
+  const c=S.cloud,l=c.last;if(!S.trip||S.arrived||!l)return;const loss=S.clock-l.t;
+  if(loss>=60&&!c.lost&&!c.handled){c.lost=true;c.handled=true;handleLoss();}
+  if(c.lost&&loss>=600&&!c.longDone&&!S.sos){c.longDone=true;addSms('soft','[WAOsafe] Mất liên lạc với Mai đã hơn 10 phút (không phát hiện va đập). Bạn nên gọi hỏi thăm.');addFeed('warn','Mất liên lạc kéo dài','Cảnh báo mức thấp: hãy gọi hỏi thăm');}
+  if(!c.lost&&loss<30)c.handled=false;
+}
+function handleLoss(){
+  const l=S.cloud.last;log('Máy chủ: không nhận gói tin '+Math.round(S.clock-l.t)+' giây, thiết bị không tắt máy chuẩn. Kiểm tra rung chấn cuối: '+l.vib.toFixed(1)+' g.','y');
+  if(l.vib>=THR){log('Rung chấn cuối VƯỢT ngưỡng + mất kết nối → nghi chip bị đập vỡ hoặc tai nạn nặng → kích hoạt Fail-Safe.','r');sendSOS('failsafe');}
+  else{log('Rung chấn cuối êm ('+l.vib.toFixed(1)+' g < '+THR.toFixed(1)+' g), không có va đập → xem là TẠM MẤT SÓNG, KHÔNG báo SOS.','g');
+    addFeed('warn','Mai tạm mất tín hiệu','Rung cuối '+l.vib.toFixed(1)+' g (êm) → không phải va đập, chưa báo SOS');}
+  renderR();
+}
+function storeHtml(){
+  const c=S.cloud,l=c.last;let h='<div class="a-h">Bộ lưu trữ dữ liệu</div>';
+  if(!l)return h+'<p class="a-s">Chưa có dữ liệu. Khi chuyến đi bắt đầu, Cloud sẽ lưu vị trí, thời gian và độ rung chấn mỗi giây.</p>';
+  const lost=c.lost||(S.sos&&S.sos.kind==='failsafe'),hi=l.vib>=THR;
+  h+='<p><span class="pill '+(lost?'bad':'ok')+'">'+(lost?'Đã mất kết nối':'Đang kết nối (dữ liệu mới nhất)')+'</span></p>'+mmap('rLast',true)+
+    '<div class="fi '+(lost?'bad':'')+'"><b>Vị trí '+(lost?'trước khi mất kết nối':'cuối cùng nhận được')+'</b><small id="stPos">'+gps(pos(l.route,l.s))+'</small></div>'+
+    '<div class="fi"><b>Thời gian '+(lost?'trước khi mất kết nối':'gói tin cuối')+'</b><small>'+hms(l.t)+'</small></div>'+
+    '<div class="fi '+(hi?'bad':'ok')+'"><b>Độ rung chấn cuối cùng'+(lost?' trước khi mất kết nối':'')+'</b><small>'+l.vib.toFixed(1)+' g · '+(hi?'VƯỢT ngưỡng '+THR.toFixed(1)+' g → nghi va đập':'dưới ngưỡng '+THR.toFixed(1)+' g → êm, không va đập')+'</small></div>';
+  if(lost)h+='<div class="fi '+(hi?'bad':'warn')+'"><b>Quyết định của hệ thống</b><small>'+(hi?'Mất kết nối sau va đập mạnh → gửi SOS Fail-Safe kèm dữ liệu cuối.':'Mất kết nối khi xe êm → coi là tạm mất sóng, chưa báo SOS. Chip lưu dữ liệu và gửi bù khi có sóng.')+'</small></div>';
+  h+='<div class="a-s" style="margin-top:8px">Các gói tin gần nhất</div>'+c.hist.slice(0,5).map(x=>'<div class="row"><span>'+hms(x.t)+'<small>'+Math.round(x.speed*1.6)+' km/h</small></span><span>'+x.vib.toFixed(1)+' g</span></div>').join('');
+  return h;
+}
+
+/* ===== 19. TH4a, TH4b ===== */
+async function th4a(){
+  setSteps(['Khởi hành','Bị áp sát','Đối tượng giật điện thoại, quật ngã, đập chip','Mất kết nối đột ngột','Fail-Safe gửi SMS kèm dữ liệu cuối']);step(0);
+  await boot('B');step(1);banner('Tuyến B vắng, ít đèn...');
+  await until(()=>S.s>ATT-110);S.thief={mode:'follow',s:S.s-70,lat:0};setCam('act');banner('Một xe lạ bám đuôi.','warn');
+  await until(()=>S.s-S.thief.s<=27);await sleep(600);step(2,true);
+  banner('Đối tượng giật điện thoại của nạn nhân, quật ngã xe rồi đập vỡ chip!','bad');S.phone.alive=false;S.phone.cracked=true;S.thief.mode='attack';
+  log('Điện thoại bị giật mất: app không còn hỏi “Bạn ổn chứ?” được.','r');
+  await until(()=>S.fall>0);await sleep(700);S.chip.alive=false;ledSet('off');S.hold=null;
+  log('Chip bị đập vỡ: mất toàn bộ tín hiệu. Gói tin cuối nhận được có rung chấn '+S.cloud.last.vib.toFixed(1)+' g.','r');step(3,true);
+  banner('Chip và điện thoại cùng im lặng. Máy chủ đang đếm thời gian mất tín hiệu...','bad');
+  await until(()=>!!S.sos);step(4,true);await sleep(2600);S.tab='store';S.smsNew=0;closeSos();
+  banner('Hoàn tất: dù thiết bị hỏng, máy chủ vẫn báo SOS kèm vị trí, giờ và độ rung cuối (xem tab “Lưu trữ” của người thân).','ok');
+}
+async function th4b(){
+  setSteps(['Khởi hành','Vào hầm chui (mất sóng)','Xe vẫn êm, không va đập','Máy chủ: tạm mất sóng, KHÔNG báo SOS','Ra khỏi hầm, nhận bù dữ liệu']);step(0);S.tunnelOn=true;
+  await boot('A');step(1);banner('Tuyến A. Phía trước có hầm chui, trong hầm không có sóng 4G.');
+  await until(()=>!S.net);step(2);banner('Vào hầm: chip và điện thoại không gửi được dữ liệu. Chip lưu nhật ký cục bộ. Xe chạy êm, rung rất thấp.','warn');
+  await until(()=>S.cloud.lost);step(3);S.tab='store';S.smsNew=0;renderR();
+  banner('Mất tín hiệu hơn 60 giây nhưng rung chấn cuối êm → hệ thống chỉ xem là tạm mất sóng, KHÔNG gửi SOS. (Xem tab “Lưu trữ”)','ok');
+  await until(()=>S.net&&!S.cloud.lost,40000);step(4);S.tab='live';renderR();banner('Ra khỏi hầm: có sóng lại, chip gửi bù dữ liệu đã lưu. Không có SOS nào bị gửi nhầm.','ok');
+  await until(()=>S.arrived);await userAct('confirm',2600,()=>doAct('confirm'));banner('Hoàn tất: mất sóng thường ngày không gây báo động giả.','ok');
+}
+function closeSos(){$('rSos').classList.remove('show');renderR();}
+
+/* ===== TH5: báo giả rồi bấm hụt ===== */
+async function th5(){
+  setSteps(['Khởi hành','Dựng xe mạnh (báo giả)','Bấm “Tôi an toàn”','Bấm SOS nhưng nhả sớm','Giữ lại đủ 3 giây']);step(0);
+  await boot('A');step(1);banner('Mai dừng lại bên đường, dựng chân chống thật mạnh...');
+  await until(()=>S.s>90);S.speed=0;S.target=0;S.cruise=false;await sleep(1200);
+  S.vib=5;S.spike=5;S.bump=1;step(1,true);banner('Rung vượt ngưỡng dù xe không bị gì → chip hỏi “Bạn ổn chứ?”. Đây là báo giả.','warn');
+  await until(()=>!!S.ask,6000);await sleep(1800);step(2);imOk();banner('Mai bấm “Tôi an toàn” kịp: không báo người thân.','ok');await sleep(1800);
+  step(3);banner('Mai thấy có người lạ nên bấm giữ SOS, nhưng tay run, nhả sớm...','warn');startHold(false);await sleep(1800);cancelHold();
+  banner('Nhả trước 3 giây: chip bỏ qua, SOS CHƯA gửi. Mai phải giữ lại.','bad');await sleep(2200);
+  step(4,true);startHold(false);await until(()=>!!S.sos,9000);await sleep(1500);
+  banner('Hoàn tất: giữ lại đủ 3 giây mới gửi được. Chống bấm nhầm nhưng làm chậm khi hoảng.','ok');
+}
+
+/* ===== 20. ĐĂNG KÝ / ĐĂNG NHẬP / GHÉP NỐI (CẢ HAI APP) ===== */
+function qrSvg(sz,seed){let q=seed||5,r=()=>{q=(q*16807)%2147483647;return q/2147483647;},c='',n=13;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const f=(x<4&&y<4)||(x>8&&y<4)||(x<4&&y>8);if(!f&&r()<.5)c+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>';}
+  [[0,0],[9,0],[0,9]].forEach(p=>{c+='<rect x="'+p[0]+'" y="'+p[1]+'" width="4" height="4"/><rect x="'+(p[0]+1)+'" y="'+(p[1]+1)+'" width="2" height="2" fill="#fff"/><rect x="'+(p[0]+1.4)+'" y="'+(p[1]+1.4)+'" width="1.2" height="1.2"/>';});
+  return '<svg width="'+sz+'" height="'+sz+'" viewBox="-1 -1 15 15"><rect x="-1" y="-1" width="15" height="15" fill="#fff"/><g fill="#151412">'+c+'</g></svg>';}
+const sw=(act,v,on)=>'<button class="sw'+(on?' on':'')+'" data-act="'+act+'" data-v="'+v+'"></button>';
+const tabs2=(act,cur)=>'<div style="display:flex;gap:6px;margin:6px 0 10px">'+[['reg','Đăng ký'],['login','Đăng nhập']].map(t=>'<button class="b sm'+(cur===t[0]?' on':'')+'" style="flex:1" data-act="'+act+'" data-v="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
+const fld=(lab,key,val,type)=>'<div class="fld"><label>'+lab+'</label><input type="'+(type||'text')+'" data-p="'+key+'" value="'+val+'"></div>';
+const lockHtml=(msg)=>'<div style="text-align:center;margin-top:60px"><div style="font-size:46px;font-weight:300">'+hm(S.clock)+'</div><p class="a-s">Thứ Tư, 26 tháng 11</p><p class="a-s" style="margin-top:40px">'+msg+'</p></div>';
+
+const uScreens={
+  idle:()=>lockHtml('Chưa cài ứng dụng '+'WAOsafe'),
+  store:()=>'<div class="a-h">Cửa hàng ứng dụng</div><p class="a-s">Bạn vừa quét mã QR trên hộp sản phẩm.</p>'+
+    '<div style="display:flex;gap:12px;align-items:center;margin:10px 0"><div style="width:58px;height:58px;border-radius:14px;background:linear-gradient(135deg,#0ea5e9,#16a34a);display:flex;align-items:center;justify-content:center;font-size:28px"></div><div><b>WAOsafe</b><small style="display:block;color:var(--mut)">An toàn khi đi xe máy ban đêm</small><small style="color:var(--warn)">★★★★★ 4,8 (giả lập)</small></div></div>'+
+    (S.dlRun||S.dl>=1?'<div class="pbar"><i id="dlBar" style="width:'+Math.round(S.dl*100)+'%"></i></div><p class="a-s" id="dlTxt">Đang tải và cài đặt...</p>':'<button class="btnA" data-act="dl">Tải về</button>'),
+  welcome:()=>'<div style="text-align:center;font-size:34px;margin-top:4px"></div><div class="a-h" style="text-align:center">WAOsafe</div>'+tabs2('authtab',S.authTab)+
+    (S.authTab==='reg'?fld('Họ và tên','name',P.name)+fld('Số điện thoại','phone',P.phone)+'<button class="btnA" data-act="reg">Tạo tài khoản</button><p class="a-s">Mã xác thực (OTP) sẽ gửi qua SMS.</p>'
+     :fld('Số điện thoại','phone',P.phone)+fld('Mật khẩu hoặc OTP','pw','••••••','password')+'<button class="btnA" data-act="reg">Đăng nhập</button>'),
+  otp:()=>'<div class="a-h">Xác thực số điện thoại</div><p class="a-s">Nhập mã 6 số vừa gửi tới '+P.phone+'.</p><div style="display:flex;gap:6px;justify-content:center;margin:14px 0">'+'482913'.split('').map(d=>'<div style="width:36px;height:46px;border:1px solid #3e3d3b;border-radius:9px;background:#191816;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700">'+d+'</div>').join('')+'</div><button class="btnA" data-act="otp">Xác nhận</button>',
+  perm:()=>'<div class="a-h">Cấp quyền cho ứng dụng</div><p class="a-s">Cần để theo dõi hành trình và gửi cảnh báo.</p>'+
+    '<div class="row"><span>Vị trí (GPS)<small>xác định vị trí xe và vùng an toàn</small></span>'+sw('ptog','loc',S.perm.loc)+'</div><div class="row"><span>Thông báo<small>báo quá giờ, hỏi “Bạn ổn chứ?”</small></span>'+sw('ptog','notif',S.perm.notif)+'</div><div class="row"><span>Bluetooth<small>ghép nối với chip trên xe</small></span>'+sw('ptog','ble',S.perm.ble)+'</div><button class="btnA" data-act="permu">Tiếp tục</button>',
+  pair:()=>{const st=S.pairStep;return '<div class="a-h">Ghép nối chip</div><p class="a-s">Quét mã QR in trên chip để kết nối Bluetooth.</p><div style="text-align:center;margin:8px 0">'+
+    (st==='scan'?'<div style="display:inline-block;padding:10px;border:2px dashed var(--acc);border-radius:14px">'+qrSvg(110,11)+'</div><p class="a-s">Đưa camera vào mã QR trên chip</p><button class="btnA" data-act="scan">Quét mã QR trên chip</button>'
+     :st==='ble'?'<div style="font-size:38px"></div><p class="a-s">Đang kết nối Bluetooth và đồng bộ lên Cloud... (đèn chip nháy xanh dương)</p><div class="pbar"><i style="width:70%"></i></div>'
+     :'<div style="font-size:40px"></div><div class="alertbox grn"><p><b>Đã ghép nối chip</b></p><p>Bluetooth · Đã đồng bộ Cloud </p><p>Đèn chip chuyển sang xanh.</p></div><button class="btnA g" data-act="pairok">Tiếp tục</button>')+'</div>';},
+  contacts:()=>'<div class="a-h">Người đồng hành</div><p class="a-s">Người này sẽ nhận SMS khẩn cấp và xem được hành trình của bạn.</p>'+fld('Tên người thân','rname',P.rname)+fld('Số điện thoại người thân','rphone',P.rphone)+
+    '<div class="row"><span>Chia sẻ vị trí của tôi<small>cho người này xem khi đang đi</small></span>'+sw('shareloc','x',S.shareLoc)+'</div><button class="btnA" data-act="contacts">Gửi lời mời qua SMS</button>',
+  zones:()=>'<div class="a-h">Vùng an toàn</div><p class="a-s">Khi xe vào vùng này và dừng hẳn, chuyến đi tự kết thúc.</p>'+mmap(null,false)+
+    Object.keys(ZONES).map(z=>'<div class="row"><span>'+ZONES[z].n+'</span><button class="b sm'+(S.zones[z]?' on':'')+'" data-act="zone" data-v="'+z+'">'+(S.zones[z]?'Đã lưu':'Lưu vị trí này')+'</button></div>').join('')+'<button class="btnA" data-act="zones">Tiếp tục</button>',
+  test:()=>'<div class="a-h">Thử nút SOS</div><p class="a-s">Kiểm tra kết nối chip, app, Cloud và SMS.</p>'+
+    (S.testDone?'<div class="alertbox grn"><h3>Thử nghiệm thành công</h3><p>'+nm('Mẹ Lan')+' đã nhận SMS “[THỬ NGHIỆM]”.</p></div><button class="btnA g" data-act="finish">Hoàn tất cài đặt</button>'
+     :'<div class="alertbox amb"><p><b>Nhấn giữ nút trên chip đủ 3 giây</b></p><p>Tin nhắn thử sẽ gửi cho người thân.</p></div><p class="a-s" style="text-align:center">Chưa thử</p>')
+};
+const rScreens={
+  idle:()=>lockHtml('Chưa có thông báo mới'),
+  invite:()=>'<div class="a-h">Tin nhắn mới</div><div class="sms">Mai mời bạn làm <b>người đồng hành an toàn</b> trên WAOsafe. Mở liên kết để đồng ý: saferide.vn/i/K29F<small>vừa xong · số lạ: '+P.phone+'</small></div><button class="btnA v" data-act="rinvite">Mở liên kết và cài ứng dụng</button>',
+  rreg:()=>'<div style="text-align:center;font-size:34px"></div><div class="a-h" style="text-align:center">WAOsafe · Người đồng hành</div>'+tabs2('rauthtab',S.rAuth)+
+    (S.rAuth==='reg'?fld('Tên của bạn','rname',P.rname)+fld('Số điện thoại','rphone',P.rphone):fld('Số điện thoại','rphone',P.rphone)+fld('Mật khẩu hoặc OTP','pw','••••••','password'))+
+    (S.rcode?'<div class="alertbox grn"><p>Mã xác thực: <b>715 204</b> (giả lập)</p></div><button class="btnA v" data-act="rregok">'+(S.rAuth==='reg'?'Đăng ký':'Đăng nhập')+'</button>':'<button class="btnA o" data-act="rgetcode">Lấy mã xác thực qua SMS</button>'),
+  rperm:()=>'<div class="a-h">Cấp quyền người đồng hành</div><p class="a-s">Để nhận cảnh báo kịp thời khi '+nm('Mai')+' gặp nguy hiểm.</p>'+
+    '<div class="row"><span>Nhận SMS khẩn cấp<small>khi có SOS hoặc sự cố</small></span>'+sw('rptog','sms',S.rperm.sms)+'</div><div class="row"><span>Chuông lớn, bỏ qua chế độ im lặng<small>chỉ dùng cho SOS</small></span>'+sw('rptog','loud',S.rperm.loud)+'</div><div class="row"><span>Vị trí của tôi<small>để tính đường đến và trạm cứu hộ gần nhất</small></span>'+sw('rptog','loc',S.rperm.loc)+'</div><button class="btnA v" data-act="rpermok">Chấp nhận làm người đồng hành</button>'
+};
+function uToast(t){const e=$('uToast');if(!e)return;e.innerHTML='<b>WAOsafe</b>'+t;e.style.display='block';clearTimeout(e._h);e._h=setTimeout(()=>{e.style.display='none';},3500);}
+function rToast(t){const x=$('rToast');x.innerHTML='<b>Tin nhắn</b>'+nm(t);x.style.display='block';clearTimeout(x._h);x._h=setTimeout(()=>{x.style.display='none';},3500);}
+function testSOS(){S.testDone=true;chipBuzz();log('Thử nút SOS 3 giây: chip → Cloud → SMS thử nghiệm tới '+nm('Mẹ Lan')+' thành công.','g');
+  S.sms.push({kind:'test',text:'[WAOsafe] [THỬ NGHIỆM] Mai vừa thử nút SOS 3 giây. Chip, app, Cloud và SMS hoạt động tốt.',at:S.clock});S.smsNew++;rToast('[THỬ NGHIỆM] Mai vừa thử nút SOS 3 giây.');renderR();renderU();}
+function authAct(a,el){
+  const v=el&&el.dataset?el.dataset.v:null;
+  if(a==='dl'){if(!S.dlRun&&S.dl<1){S.dlRun=true;S.dl=0;renderU();}return true;}
+  if(a==='authtab'){S.authTab=v;renderU();return true;}
+  if(a==='reg'){setU('otp');uToast('Mã xác thực của bạn là 482913 (giả lập)');perform('reg');return true;}
+  if(a==='otp'){setU('perm');perform('otp');return true;}
+  if(a==='ptog'){S.perm[v]=!S.perm[v];renderU();return true;}
+  if(a==='permu'){setU('pair');perform('permu');return true;}
+  if(a==='scan'){if(S.pairStep!=='scan')return true;S.pairStep='ble';S.chip.on=true;ledSet('b');log('Quét QR chip → ghép Bluetooth...');renderU();
+    run(async()=>{await sleep(1700);S.pairStep='done';ledSet('g');log('Ghép nối thành công, chip đồng bộ lên Cloud.','g');renderU();perform('scan');});return true;}
+  if(a==='pairok'){if(S.pairStep==='done'){setU('contacts');perform('pairok');}return true;}
+  if(a==='shareloc'){S.shareLoc=!S.shareLoc;renderU();return true;}
+  if(a==='contacts'){S.rs='invite';renderR();rToast('Mai mời bạn làm người đồng hành an toàn trên WAOsafe...');log('Đã gửi SMS mời '+nm('Mẹ Lan')+' ('+P.rphone+').');setU('zones');perform('contacts');return true;}
+  if(a==='zone'){S.zones[v]=!S.zones[v];renderU();return true;}
+  if(a==='zones'){setU('test');perform('zones');return true;}
+  if(a==='finish'){setU('home');perform('finish');return true;}
+  if(a==='rinvite'){S.rs='rreg';renderR();perform('rinvite');return true;}
+  if(a==='rauthtab'){S.rAuth=v;renderR();return true;}
+  if(a==='rgetcode'){S.rcode=true;renderR();perform('rgetcode');return true;}
+  if(a==='rregok'){S.rs='rperm';renderR();perform('rregok');return true;}
+  if(a==='rptog'){S.rperm[v]=!S.rperm[v];renderR();return true;}
+  if(a==='rpermok'){S.rs='live';S.tab='live';addFeed('ok','Đã kết nối với '+nm('Mai'),'Bạn sẽ nhận SMS và chuông lớn khi có SOS');log(nm('Mẹ Lan')+' đã chấp nhận làm người đồng hành.','g');renderR();perform('rpermok');return true;}
+  return false;
+}
+function bindAuth(){
+  const t=document.createElement('div');t.className='toastR';t.id='uToast';$('uphone').appendChild(t);
+  $('rScreen').addEventListener('click',e=>{const x=e.target.closest('[data-act]');if(x)doAct(x.dataset.act,x);});
+  [$('uScreen'),$('rScreen')].forEach(c=>c.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.p;if(k&&k in P){P[k]=e.target.value;applyNames();}}));
+}
+function boxSvg(){return '<svg viewBox="0 0 600 320"><defs><linearGradient id="bx" x1="0" x2="1"><stop offset="0" stop-color="#3e3d3b"/><stop offset="1" stop-color="#292826"/></linearGradient></defs>'+
+  '<rect x="30" y="40" width="540" height="250" rx="12" fill="url(#bx)" stroke="#ffd400" stroke-width="2"/><rect x="30" y="40" width="540" height="46" rx="12" fill="#0b3a6b"/><text x="300" y="71" fill="#e6f4ff" font-size="22" font-weight="700" text-anchor="middle">WAOsafe · Bộ an toàn xe máy ban đêm</text>'+
+  '<g transform="translate(130,120)"><rect width="110" height="70" rx="10" fill="#272624" stroke="#475569"/><circle cx="62" cy="34" r="18" fill="#ef4444"/><text x="62" y="39" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">SOS</text><circle cx="18" cy="14" r="5" fill="#22c55e"/></g>'+
+  '<text x="185" y="232" fill="#cbd5e1" font-size="14" text-anchor="middle">1 chip có nút bấm</text>'+
+  '<g transform="translate(370,112)"><rect width="84" height="104" rx="6" fill="#fff"/><g transform="translate(8,8)">'+qrSvg(68,7)+'</g><text x="42" y="92" fill="#151412" font-size="11" text-anchor="middle">Quét để tải app</text></g></svg>';}
+
+/* ===== 21. HÀNH TRÌNH TỪ ĐẦU ===== */
+let curStep=-1, autoNext=true;
+function showStage(html,cap,btns){const s=$('stage');s.style.display='flex';s.innerHTML=html+'<div class="cap">'+cap+'</div>'+(btns||'');}
+function hideStage(){const s=$('stage');s.style.display='none';s.innerHTML='';}
+const PHASES=['GĐ1 · Tạo & kết nối','GĐ2 · Thiết lập lộ trình','GĐ3 · Giám sát hành trình','GĐ4 · Phát hiện & báo động','GĐ5 · Kết thúc'];
+function phase4Svg(){const bx=(x,c,t1,t2,t3)=>'<g transform="translate('+x+',10)"><rect width="176" height="190" rx="12" fill="#191816" stroke="'+c+'" stroke-width="2"/><text x="88" y="30" fill="'+c+'" font-size="15" font-weight="700" text-anchor="middle">'+t1+'</text>'+
+  [t2,t3].map((t,i)=>'<text x="88" y="'+(66+i*0)+'" fill="#cbd5e1" font-size="12" text-anchor="middle"></text>').join('')+'</g>';
+  const col=(x,c,h,lines)=>'<g transform="translate('+x+',8)"><rect width="176" height="196" rx="12" fill="#191816" stroke="'+c+'" stroke-width="2"/><text x="88" y="28" fill="'+c+'" font-size="15" font-weight="700" text-anchor="middle">'+h+'</text>'+lines.map((t,i)=>'<text x="10" y="'+(56+i*22)+'" fill="#d5deec" font-size="12.5">'+t+'</text>').join('')+'</g>';
+  return '<svg viewBox="0 0 580 214">'+col(0,'#ffd400','① Chủ động',['Gặp nguy hiểm (bị áp sát):','nhấn giữ nút chip 3 giây.','SOS im lặng: không còi,','không chớp đèn,','chỉ rung nhẹ xác nhận.'])+
+    col(202,'#fbbf24','② Bị động',['Ngã xe, va chạm mạnh','hoặc dừng quá lâu nơi vắng:','app rung mạnh hỏi','“Bạn ổn chứ?” trong 30 giây.','Không bấm → tự gửi SOS.'])+
+    col(404,'#ef4444','③ Khi có SOS',['Người thân: chuông lớn','(bỏ qua chế độ im lặng),','GPS trực tiếp, tình trạng,','trạm cứu hộ gần nhất,','ghi âm hiện trường lên Cloud.'])+'</svg>';}
+function setupState(i){
+  S.mount=i>=2?1:0;S.decals=i>=2;
+  if(i>=4){S.chip.on=true;S.pairStep='done';ledSet('g');}
+  if(i>=5){S.zones={home:true,work:true,school:true};S.rs='invite';}
+  if(i>=6){S.rs='live';}
+  if(i>=7){S.testDone=true;S.u='home';}
+  if(i>=1&&i<7&&S.u==='idle')S.u='store';
+}
+async function j1(){setCam('side');S.u='idle';renderU();banner('Bộ sản phẩm gồm 1 chip có nút bấm và mã QR để tải app.');
+  showStage(boxSvg(),'Bộ sản phẩm: 1 chip có nút bấm (đèn LED, SOS) · mã QR trên hộp để tải app.','<button class="b pri" data-act="stage">Tiếp tục ▶</button>');
+  await userAct('stage',6500);hideStage();}
+async function j2(){hideStage();setCam('chip');banner('Gắn chip lên đầu xe (hoặc mũ bảo hiểm).');
+  for(let i=1;i<=16;i++){S.mount=i/16;await sleep(70);}S.decals=true;log('Đã gắn chip lên đầu xe.','g');await sleep(1300);
+  setCam('chase');setU('store');banner('Quét mã QR trên hộp để mở trang tải app, bấm “Tải về”.');await userAct('dl',2400);await sleep(600);}
+async function j3(){setCam('chase');setU('welcome');banner('Người dùng đăng ký: nhập họ tên, số điện thoại, xác thực mã OTP, cấp quyền vị trí / thông báo / Bluetooth.');
+  await userAct('reg',3000);await userAct('otp',2600);await userAct('permu',2600);}
+async function j4(){setU('pair');banner('Quét mã QR trên chip để kết nối Bluetooth và đồng bộ lên Cloud. Đèn chip nháy xanh dương rồi chuyển xanh lá.');
+  setCam('chip');await userAct('scan',2600);await sleep(500);await userAct('pairok',2000);setCam('chase');}
+async function j5(){setU('contacts');banner('Thêm người thân: tên, số điện thoại, bật chia sẻ vị trí của bạn. Sau đó lưu các vùng an toàn: Nhà, Trường, Chỗ làm.');
+  await userAct('contacts',3200);banner('Lưu các vùng an toàn. Khi xe vào vùng này và dừng hẳn, chuyến đi sẽ tự kết thúc.');
+  await userAct('zones',3200,()=>{S.zones={home:true,work:true,school:true};renderU();run(async()=>{await sleep(1200);doAct('zones');});});}
+async function j6(){S.rs='invite';renderR();banner('Điện thoại người thân (bên phải): nhận SMS mời, mở liên kết, đăng ký / đăng nhập, cấp quyền nhận cảnh báo.');
+  await userAct('rinvite',3000);await userAct('rgetcode',2400);await userAct('rregok',2400);await userAct('rpermok',2800);}
+async function j7(){setU('test');banner('Bấm thử nút SOS 3 giây trên chip để kiểm tra kết nối. Người thân sẽ nhận SMS “[THỬ NGHIỆM]”.');setCam('chip');
+  await userAct('hold',2600,()=>startHold(true));S.tab='sms';S.smsNew=0;renderR();await sleep(1800);S.tab='live';renderR();setCam('chase');await userAct('finish',2200);}
+async function j8(){await boot('A');banner('Chip nhận giờ đến dự kiến từ app và bắt đầu đếm ngược; chip tự bật giám sát và báo nhẹ cho người thân “Đã bắt đầu di chuyển”.','ok');}
+async function j9(){banner('Giám sát: chip và điện thoại gửi GPS, vận tốc, độ rung chấn lên Cloud mỗi giây; người thân xem trực tiếp, không cần gọi điện.');
+  await until(()=>S.s>RT.A.len*.42);paused=true;
+  showStage(phase4Svg(),'Giai đoạn 4 (chỉ xảy ra khi có sự cố): cách hệ thống phát hiện và báo động.','<div class="jbtns" style="margin-top:8px"><button class="b pri" data-act="stagego">Tiếp tục hành trình ▶</button><button class="b" data-act="stagetry">Thử gây sự cố ngay (TH3a)</button></div>');
+  const g=GEN,r=await new Promise(res=>{stageRes=res;if(autoOn())setTimeout(()=>{if(g===GEN&&stageRes===res){stageRes=null;res('go');}},7500);});
+  paused=false;hideStage();if(r==='try'){setMode('case');runCase('th3a');return;}
+  await until(()=>S.s>RT.A.len-95);}
+async function j10(){banner('Sắp tới nhà: GPS khớp vùng an toàn, xe dừng hẳn.');await until(()=>S.arrived);
+  await userAct('confirm',2600,()=>doAct('confirm'));banner('Hoàn tất hành trình: về an toàn, hệ thống tự kết thúc chuyến và báo cho người thân.','ok');}
+const J=[
+ {t:'Mở hộp',ph:0,d:'Bộ sản phẩm gồm 1 chip có nút bấm và mã QR để tải app.',fn:j1},
+ {t:'Gắn chip & tải app',ph:0,d:'Gắn chip lên đầu xe (hoặc mũ bảo hiểm), quét mã QR trên hộp để tải app.',fn:j2},
+ {t:'Đăng ký tài khoản',ph:0,d:'Người dùng nhập thông tin cá nhân (tên, số điện thoại), xác thực OTP, cấp quyền vị trí / thông báo / Bluetooth.',fn:j3},
+ {t:'Ghép nối chip',ph:0,d:'Quét mã QR trên chip để kết nối Bluetooth với điện thoại và đồng bộ lên Cloud.',fn:j4},
+ {t:'Người thân & vùng an toàn',ph:0,d:'Thêm người thân (tên, SĐT, chia sẻ vị trí của bản thân) và lưu các vùng an toàn: Nhà, Trường, Chỗ làm.',fn:j5},
+ {t:'Người thân đăng ký',ph:0,d:'Người thân nhận SMS mời, cài app, đăng ký hoặc đăng nhập và cấp quyền nhận cảnh báo.',fn:j6},
+ {t:'Thử nút SOS 3 giây',ph:0,d:'Bấm thử nút SOS 3 giây để kiểm tra kết nối chip, app, Cloud, SMS. Người thân nhận SMS thử nghiệm.',fn:j7},
+ {t:'Chọn điểm đến & tuyến',ph:1,d:'Chọn điểm đến, bật cho phép người thân xem dữ liệu, app đề xuất đường sáng đèn đông dân cư và tính giờ đến. Khi xe chạy, chip tự bật giám sát.',fn:j8},
+ {t:'Giám sát hành trình',ph:2,d:'Chip và điện thoại liên tục gửi GPS, vận tốc, rung chấn lên Cloud; người thân theo dõi trực tiếp. Giữa chuyến có thẻ giải thích Giai đoạn 4 (báo động).',fn:j9},
+ {t:'Về đến nhà',ph:4,d:'Xe vào vùng an toàn và dừng hẳn: tự kết thúc chuyến đi và báo “Đã về an toàn”.',fn:j10}];
+function renderJourneyCtl(){
+  const cur=curStep>=0?J[curStep]:null,ph=cur?cur.ph:-1;
+  $('ctl').innerHTML='<h2>HÀNH TRÌNH TỪ ĐẦU</h2><div class="phases">'+PHASES.map((p,i)=>'<span class="ph'+(i===ph?' on':i<ph?' done':'')+'">'+p+'</span>').join('')+'</div>'+
+   '<div class="jbox"><div><p class="jt">'+(cur?'Bước '+(curStep+1)+'/'+J.length+' · '+cur.t:'Chưa bắt đầu')+'</p><p class="jd">'+(cur?short(cur.d,80):'Bấm “Bắt đầu hành trình”.')+'</p></div>'+
+   '<div class="jbtns"><button class="b" id="jPrev"'+(curStep<=0?' disabled':'')+'>◀ Bước trước</button><button class="b go" id="jStart">'+(cur?'↻ Chạy lại bước này':'▶ Bắt đầu hành trình')+'</button><button class="b pri" id="jNext"'+(curStep>=J.length-1?' disabled':'')+'>Bước sau ▶</button></div></div>'+
+   '<div class="cases" style="margin-top:10px">'+J.map((j,i)=>'<button class="case'+(i===curStep?' on':'')+'" data-step="'+i+'"><b>'+(i+1)+'. '+j.t+'</b><span>'+PHASES[j.ph].split(' · ')[0]+'</span></button>').join('')+'</div>'+
+   '<div class="casebar"><label class="snd"><input type="checkbox" id="auto"'+(autoFlag?' checked':'')+'> Tự động thao tác giúp tôi</label><label class="snd"><input type="checkbox" id="autonext"'+(autoNext?' checked':'')+'> Tự chạy tiếp sang bước sau</label></div>';
+}
+function renderCtl(){if(MODE==='journey')renderJourneyCtl();else if(MODE==='drive')renderDriveCtl();else renderCaseCtl();}
+function jumpTo(i){i=clamp(i,0,J.length-1);resetAll();curStep=i;setupState(i);renderU();renderR();
+  run(async()=>{for(let k=i;k<J.length;k++){curStep=k;setSteps(J.map(j=>j.t));step(k);renderCtl();await J[k].fn();if(!autoNext)return;if(k<J.length-1)await sleep(1300);}});}
+function jctl(e){
+  const t=e.target,st=t.closest&&t.closest('[data-step]');if(st){jumpTo(+st.dataset.step);return true;}
+  if(t.id==='jStart'){jumpTo(curStep>=0?curStep:0);return true;}
+  if(t.id==='jPrev'){jumpTo(curStep-1);return true;}
+  if(t.id==='jNext'){jumpTo(curStep+1);return true;}
+  return false;
+}
+function setMode(m){MODE=m;document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));curCase=null;curStep=-1;resetAll();renderCtl();
+  banner(m==='journey'?'Bấm “Bắt đầu hành trình” để đi từ lúc mở hộp đến lúc về nhà.':'Chọn một trường hợp ở trên để bắt đầu mô phỏng.');if(m==='drive')driveIntro();}
+
+/* ===== BẢN ĐỒ ĐƯỜNG PHỐ THẬT (Leaflet + OpenStreetMap) ===== */
+let RL=null;
+function bearing(h){return ((Math.atan2(Math.cos(h),-Math.sin(h))*180/Math.PI)+360)%360;}
+function initReal(){
+  if(!GEO||typeof L==='undefined')return false;
+  try{
+    const map=L.map('sceneReal',{zoomControl:true,attributionControl:true,preferCanvas:true});
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'}).addTo(map);
+    const ll=(x,y)=>GEO.toLL(x,y);
+    const pa=L.polyline(GEO.A.ll,{color:'#5ad05a',weight:6,opacity:.95}).addTo(map);
+    const pb=L.polyline(GEO.B.ll,{color:'#ff4136',weight:6,opacity:.95,dashArray:'10 8'}).addTo(map);
+    const lab=(x,y,txt,cls)=>L.marker(ll(x,y),{icon:L.divIcon({className:'',html:'<div class="rlab '+(cls||'')+'">'+txt+'</div>',iconSize:null}),interactive:false}).addTo(map);
+    Object.keys(ZONES).forEach(z=>lab(ZONES[z].x,ZONES[z].y,ZONES[z].n,'zone'));
+    STATIONS.forEach(s=>lab(s.x,s.y,s.n.replace(' (giả lập)',''),'st'));
+    let p=pos('B',MAN);lab(p.x,p.y,'Nắp cống','warn');p=pos('B',ATT);lab(p.x,p.y,'Đoạn vắng','bad');p=pos('A',JAM);lab(p.x,p.y,'Kẹt xe','warn');
+    const tl=[];for(let s=TUN0;s<=TUN1;s+=4){const q=pos('A',s);tl.push(ll(q.x,q.y));}
+    L.polyline(tl,{color:'#888',weight:11,opacity:.8,dashArray:'2 8'}).addTo(map);p=pos('A',(TUN0+TUN1)/2);lab(p.x,p.y,'Hầm chui','');
+    const mk=cls=>L.marker(ll(ZONES.work.x,ZONES.work.y),{icon:L.divIcon({className:'',html:'<div class="rmk '+cls+'"><b></b></div>',iconSize:[26,26],iconAnchor:[13,13]}),interactive:false,zIndexOffset:900});
+    const rider=mk('rider').addTo(map),thief=mk('thief');
+    const sos=L.circle(ll(ZONES.work.x,ZONES.work.y),{radius:60,color:'#ff4136',weight:2,fillColor:'#ff4136',fillOpacity:.18});
+    RL={map:map,pa:pa,pb:pb,rider:rider,thief:thief,sos:sos,onT:false,onS:false,follow:false,manual:false,wasTrip:false,cur:null,t:0,pan:0,
+        fit(){map.fitBounds(GEO.bounds,{padding:[30,30]});}};
+    RL.fit();return true;
+  }catch(err){console.error('Bản đồ thật lỗi:',err);RL=null;return false;}
+}
+function updateReal(){
+  if(VIEW!=='real'||!RL)return;const now=performance.now();if(now-RL.t<80)return;RL.t=now;
+  const r=placeAt(S.route,S.s,0),q=GEO.toLL(r.x,r.y);RL.rider.setLatLng(q);
+  const el=RL.rider.getElement();if(el&&el.firstChild){el.firstChild.style.transform='rotate('+bearing(r.h)+'deg)';el.firstChild.classList.toggle('down',S.fall>0);}
+  const th=S.thief;
+  if(th.mode==='off'){if(RL.onT){RL.thief.remove();RL.onT=false;}}
+  else{const a=placeAt(S.route,th.s,th.lat);if(!RL.onT){RL.thief.addTo(RL.map);RL.onT=true;}RL.thief.setLatLng(GEO.toLL(a.x,a.y));
+    const e2=RL.thief.getElement();if(e2&&e2.firstChild)e2.firstChild.style.transform='rotate('+bearing(a.h)+'deg)';}
+  if(RL.cur!==S.route){RL.cur=S.route;RL.pa.setStyle({weight:S.route==='A'?8:3,opacity:S.route==='A'?1:.4});RL.pb.setStyle({weight:S.route==='B'?8:3,opacity:S.route==='B'?1:.4});}
+  if(S.sos){const k=((now-(S.sos.rt||(S.sos.rt=now)))/1200)%1;if(!RL.onS){RL.sos.addTo(RL.map);RL.onS=true;}RL.sos.setLatLng(q);RL.sos.setRadius(30+90*k);RL.sos.setStyle({fillOpacity:.25*(1-k),opacity:1-k*.7});}
+  else if(RL.onS){RL.sos.remove();RL.onS=false;}
+  if(S.trip&&!RL.wasTrip&&!RL.manual){RL.follow=true;RL.map.setView(q,16,{animate:false});syncRealBar();}
+  RL.wasTrip=!!S.trip;
+  if(RL.follow&&now-RL.pan>250){RL.pan=now;RL.map.setView(q,RL.map.getZoom(),{animate:false});}
+}
+function syncRealBar(){document.querySelectorAll('[data-real]').forEach(b=>b.classList.toggle('on',(b.dataset.real==='follow')===!!(RL&&RL.follow)));}
+
+/* ===== CHẾ ĐỘ TỰ LÁI: người dùng điều khiển xe bằng phím / nút cảm ứng ===== */
+const DK={up:false,down:false,left:false,right:false};
+let dDown=0,dLast=0;
+(function(){const st=document.createElement('style');st.textContent=
+ '.dkeys{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:12px 0 0;font-size:13px;align-items:center}'+
+ '.dkeys kbd{display:inline-block;min-width:34px;text-align:center;padding:4px 8px;border:1px solid var(--line);border-bottom-width:3px;border-radius:3px;background:var(--card2);color:var(--txt);font:700 12px "IBM Plex Mono",monospace}'+
+ '#dpad{position:absolute;left:0;right:0;bottom:10px;display:none;justify-content:space-between;align-items:flex-end;padding:0 12px;z-index:6;pointer-events:none}'+
+ '#dpad .g{display:flex;gap:6px;pointer-events:none}#dpad button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;border:2px solid #ffd400;background:rgba(8,10,16,.82);color:#ffd400;font:800 15px "Barlow Condensed","IBM Plex Sans",sans-serif;letter-spacing:.06em;padding:13px 12px;min-width:58px;border-radius:2px}'+
+ '#dpad button.on{background:#ffd400;color:#0f0e0c}'+
+ '#dpad #dSos{border-color:#ff3b30;color:#ff3b30}#dpad #dSos.on{background:#ff3b30;color:#fff}';
+ document.head.appendChild(st);
+ const bar=document.querySelector('nav.modes');
+ if(bar&&!bar.querySelector('[data-mode="drive"]')){const b=document.createElement('button');b.className='mode';b.dataset.mode='drive';b.textContent='Tự lái';bar.appendChild(b);}
+ const sw=$('stageWrap');
+ if(sw){const d=document.createElement('div');d.id='dpad';d.innerHTML='<div class="g"><button id="dBrake">PHANH</button><button id="dL">◀</button><button id="dR">▶</button></div><button id="dSos">GIỮ SOS</button><button id="dGas">GA</button>';sw.appendChild(d);
+  const hold=(el,k)=>{const on=e=>{e.preventDefault();DK[k]=true;el.classList.add('on');try{el.setPointerCapture(e.pointerId)}catch(_){}};const off=()=>{DK[k]=false;el.classList.remove('on');};
+   el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off);el.addEventListener('contextmenu',e=>e.preventDefault());};
+  hold($('dBrake'),'down');hold($('dGas'),'up');hold($('dL'),'left');hold($('dR'),'right');
+  const sos=$('dSos');
+  sos.addEventListener('pointerdown',e=>{e.preventDefault();try{sos.setPointerCapture(e.pointerId)}catch(_){}sos.classList.add('on');dDown=performance.now();startHold(false);});
+  const sUp=()=>{sos.classList.remove('on');spaceUp();};
+  sos.addEventListener('pointerup',sUp);sos.addEventListener('pointercancel',()=>{sos.classList.remove('on');cancelHold();});sos.addEventListener('contextmenu',e=>e.preventDefault());}
+})();
+function spaceUp(){const n=performance.now(),sh=n-dDown<420;cancelHold();if(sh&&S.chip.on){if(n-dLast<500){dLast=0;onDbl();}else dLast=n;}}
+function driveInput(dt){
+  const L=RT[S.route].len,rem=L-S.s,top=CRUISE*1.45;let t=0;
+  const sv=S.fall||S.sos?0:(DK.right?1:0)-(DK.left?1:0);S.latV=lerp(S.latV||0,sv*2.4,Math.min(1,dt*9));S.lat=clamp((S.lat||0)+S.latV*dt*(.3+Math.min(1,S.speed/12)*.7),-1.9,1.2);
+  driveWorld(dt);
+  if(S.fall){t=0;S.decel=70;}
+  else if(S.sos){t=0;S.decel=14;}
+  else{
+    if(DK.down){t=0;S.decel=48;}else if(DK.up){t=top;S.decel=8;}else{t=0;S.decel=7;}
+    if(rem<60)t=Math.min(t,CRUISE*Math.max(0,rem-6)/54);if(rem<=6)t=0;}
+  S.target=t;}
+function drivePrep(){const k=S.route,L=RT[k].len,r=rngf(k==='A'?91:57),n=k==='A'?6:8,P=[];
+  for(let i=0;i<n;i++){P.push({s:L*(.1+.8*(i+.3+r()*.4)/n),lat:-1.6+r()*2.6,size:.5+r()*.6,hit:false});}
+  S.stat={pot:0,soft:0,ask:0,maxv:0,evt:null,sosAfter:null};S.pot=P;S.evt=(k==='A'?[.3,.66]:[.42]).map(f=>({s:L*f,ph:0,t:0}));S.lat=0;S.latV=0;S.fT=0;}
+function driveWorld(dt){
+  const th=S.thief;if(S.stat)S.stat.maxv=Math.max(S.stat.maxv,S.speed);
+  (S.pot||[]).forEach(p=>{if(!p.hit&&S.s>=p.s){p.hit=true;if(Math.abs((S.lat||0)-p.lat)<.8&&S.speed>2&&!S.fall){const sp=p.size*Math.pow(S.speed/CRUISE,1.6)*1.8;S.spike=Math.max(S.spike,sp);S.bump=1;if(S.stat)S.stat.pot++;
+    const g=.3+sp;log('Xe sa ổ gà: rung '+g.toFixed(1)+' g '+(g<THR?'< ngưỡng '+THR.toFixed(1)+' g → chip bỏ qua.':'≥ ngưỡng → chip hỏi “Bạn ổn chứ?”.'),g<THR?'y':'r');
+    if(g<THR)banner('Ổ gà '+g.toFixed(1)+' g: dưới ngưỡng '+THR.toFixed(1)+' g, chip bỏ qua. Đi quá nhanh vào ổ sâu sẽ vượt ngưỡng.');}}});
+  (S.evt||[]).forEach(ev=>{
+    if(ev.ph===0){if(S.s>=ev.s&&!(S.evt||[]).some(o=>o.ph>=1&&o.ph<=3)&&!S.sos&&!S.fall&&!S.ask&&S.speed>1){S.thief={mode:'follow',s:Math.max(-40,S.s-70),lat:(S.lat||0)-2,lean:0,k:0};ev.ph=1;ev.t=0;log('Có một xe lạ đang bám phía sau.','y');}}
+    else if(ev.ph>=1&&ev.ph<=3){
+      if(S.sos&&th.mode!=='kick'){th.mode='after';th.k=0;ev.ph=4;banner('Kẻ lạ thấy bạn không phản ứng như dự đoán rồi bỏ đi. SOS im lặng đã gửi.','ok');return;}
+      if(ev.ph===1){if(S.s-th.s<=28){ev.t+=dt;if(ev.t>2.5){th.mode='close';ev.ph=2;ev.t=0;if(S.stat)S.stat.evt=performance.now();banner('Xe lạ chạy sát bên trái bạn. Chưa va chạm nên chip không tự báo. Hãy giữ phím cách 3 giây.','warn');}}}
+      else if(ev.ph===2){ev.t+=dt;if(ev.t>11){th.mode='attack';ev.ph=3;banner('Hắn lạng sang định đâm vào xe!','bad');}}
+      else if(ev.ph===3){if(S.fall||th.mode==='after'||th.mode==='stay'||th.mode==='off')ev.ph=4;}}});
+  if(th.mode==='stay')th.mode='off';
+  if(S.fall>=1&&!S.ask&&!S.sos){S.fT=(S.fT||0)+dt;if(S.fT>1.6){S.fall=0;S.fT=0;S.crash=0;banner('Bạn đã đứng dậy. Tiếp tục đi.');}}else if(!S.fall)S.fT=0;}
+function driveStart(route){resetAll();S.drive=true;S.route=route;startTrip();S.cruise=false;S.target=0;drivePrep();setCam('chase');
+  banner('W ga · S phanh · A D đổi làn · giữ phím cách 3 giây = SOS');renderCtl();}
+function driveIntro(){banner('Chọn tuyến để bắt đầu tự lái.');}
+function renderDriveCtl(){
+  const on=S&&S.drive&&S.trip;
+  $('ctl').innerHTML='<h2>TỰ LÁI</h2><div class="casebar"><button class="b go" id="dA">'+(on?'Chạy lại tuyến A':'Đi tuyến A (sáng đèn)')+'</button><button class="b" id="dB">'+(on?'Chạy lại tuyến B':'Đi tuyến B (ngắn, vắng)')+'</button></div>'+
+   '<div class="dkeys"><span><kbd>W</kbd> <kbd>↑</kbd></span><span>Ga</span><span><kbd>S</kbd> <kbd>↓</kbd></span><span>Phanh</span><span><kbd>A</kbd> <kbd>D</kbd></span><span>Đổi làn, tránh ổ gà</span>'+
+   '<span><kbd>Space</kbd></span><span>Giữ 3 giây: SOS · bấm đúp: tôi ổn</span><span><kbd>Enter</kbd></span><span>Tôi an toàn (khi chip hỏi)</span></div>';}
+$('ctl').addEventListener('click',e=>{if(MODE!=='drive')return;if(e.target.id==='dA')driveStart('A');else if(e.target.id==='dB')driveStart('B');else return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();});
+addEventListener('keydown',e=>{if(!S||!S.drive||!S.trip)return;const tg=e.target;if(tg&&/INPUT|TEXTAREA|SELECT/.test(tg.tagName))return;
+  const k=(e.key||'').toLowerCase();
+  if(k==='arrowup'||k==='w'){DK.up=true;e.preventDefault();}
+  else if(k==='arrowdown'||k==='s'){DK.down=true;e.preventDefault();}
+  else if(k==='arrowleft'||k==='a'){DK.left=true;e.preventDefault();}
+  else if(k==='arrowright'||k==='d'){DK.right=true;e.preventDefault();}
+  else if(e.code==='Space'||k===' '){e.preventDefault();if(!e.repeat){dDown=performance.now();startHold(false);}}
+  else if(k==='enter'){if(S.ask){e.preventDefault();imOk();}}});
+addEventListener('keyup',e=>{const k=(e.key||'').toLowerCase();
+  if(k==='arrowup'||k==='w')DK.up=false;else if(k==='arrowdown'||k==='s')DK.down=false;else if(k==='arrowleft'||k==='a')DK.left=false;else if(k==='arrowright'||k==='d')DK.right=false;
+  else if((e.code==='Space'||k===' ')&&S&&S.drive&&S.trip){e.preventDefault();spaceUp();}});
+addEventListener('blur',()=>{DK.up=DK.down=DK.left=DK.right=false;});
+(function(){const sw=$('stageWrap');if(!sw)return;const o=document.createElement('div');o.id='dstart';
+  o.innerHTML='<div class="dbox"><b>BẮT ĐẦU LÁI</b><div class="dbtn"><button class="b go" data-r="A">Tuyến A · sáng đèn</button><button class="b" data-r="B">Tuyến B · vắng</button></div><small>W ga · S phanh · A D đổi làn<br>giữ phím cách 3 giây = SOS</small></div>';sw.appendChild(o);
+  o.addEventListener('click',e=>{const r=e.target.getAttribute&&e.target.getAttribute('data-r');if(r){driveStart(r);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}});
+  const st=document.createElement('style');st.textContent='#dstart{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,7,12,.55);z-index:7}#dstart .dbox{background:rgba(8,10,16,.92);border:2px solid #ffd400;padding:18px 22px;text-align:center}#dstart b{display:block;font:800 26px "Barlow Condensed",sans-serif;letter-spacing:.08em;color:#ffd400;margin-bottom:12px}#dstart .dbtn{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#dstart small{display:block;margin-top:12px;color:#c9ccd6;line-height:1.5}';document.head.appendChild(st);})();
+setInterval(()=>{const on=S&&S.drive&&S.trip&&!S.arrived,d=$('dpad'),o=$('dstart');if(d)d.style.display=on?'flex':'none';if(o)o.style.display=(MODE==='drive'&&!on&&VIEW==='3d')?'flex':'none';},200);
+
+/* ===== TRUNG TÂM TIẾP NHẬN: chuỗi leo thang sau khi có SOS + thống kê chuyến ===== */
+let HQ=null,HQsig='';
+const HQS=[{n:'Báo người thân (SMS + app)',auto:1},{n:'Người thân xác nhận đã nhận',b:'Mẹ Lan đã nhận',lim:10},{n:'Gọi xác minh người lái',b:'Gọi Mai',lim:10},
+  {n:'Chuyển công an 113 / cấp cứu 115',b:'Chuyển 113',lim:8},{n:'Người gần đó hoặc bảo vệ đến hiện trường',b:'Đã có người đến',lim:12},{n:'Đóng ca',b:'Đóng ca: an toàn',lim:0}];
+(function(){const st=document.createElement('style');st.textContent=
+ '#hq{grid-column:1/-1}#hq .hqh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}'+
+ '#hq ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}#hq li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:2px;font-size:13px}'+
+ '#hq li .n{flex:1}#hq li.done{border-color:var(--ok);color:var(--ok)}#hq li.late{border-color:var(--warn);color:var(--warn)}#hq li.cur{border-color:#ffd400;background:rgba(255,212,0,.08)}#hq li.todo{opacity:.45}'+
+ '#hq .tm{font:700 12px "IBM Plex Mono",monospace}#hq table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}#hq td{padding:5px 8px;border-bottom:1px solid var(--line)}#hq td:last-child{text-align:right;font-weight:700}';
+ document.head.appendChild(st);
+ const sd=document.querySelector('main > .side')||document.querySelector('.side');if(sd&&!$('hq')){const s=document.createElement('section');s.className='card';s.id='hq';sd.insertAdjacentElement('beforebegin',s);
+  s.addEventListener('click',e=>{const b=e.target.closest('[data-hq]');if(b)hqAdv(true);});}
+})();
+function hqAdv(byUser){if(!HQ||HQ.closed)return;const c=HQ.i,now=performance.now();HQ.st[c]={s:byUser?'done':'late',t:(now-HQ.t[c])/1000};
+  const nm=HQS[c].n;if(byUser){if(c===1)addFeed('ok','Mẹ Lan đã nhận cảnh báo SOS','Đang gọi lại cho Mai');if(c===2)addFeed('y','Trung tâm gọi xác minh Mai','Không bắt máy');if(c===3)addFeed('bad','Đã chuyển công an 113','Kèm tọa độ chip');if(c===4)addFeed('ok','Có người đến hiện trường','Đang hỗ trợ Mai');log('Trung tâm: '+nm+' ','g');}
+  else{log('Trung tâm: '+nm+' quá hạn → tự leo thang bước tiếp.','y');}
+  if(c>=HQS.length-1){HQ.closed=true;HQ.total=(now-HQ.t0)/1000;return;}
+  HQ.i=c+1;HQ.t[HQ.i]=now;if(HQS[HQ.i].auto)hqAdv(true);}
+function hqTick(){
+  const now=performance.now();
+  if(!S||!S.sos){if(HQ)HQ=null;}
+  else if(!HQ){HQ={kind:S.sos.kind,t0:now,i:0,st:[],t:[now],closed:false};
+    if(S.stat&&S.stat.evt&&S.stat.sosAfter==null)S.stat.sosAfter=(now-S.stat.evt)/1000;hqAdv(true);}
+  if(HQ&&!HQ.closed){const c=HQ.i,lim=HQS[c].lim;if(lim&&(now-HQ.t[c])/1000>lim)hqAdv(false);}
+  hqRender();}
+function hqRender(){const el=$('hq');if(!el)return;const now=performance.now();let h;
+  const K={manual:'SOS tay',auto:'SOS tự động',failsafe:'Fail-Safe (chip mất tín hiệu)',late:'Trễ giờ'};
+  if(HQ){h='<div class="hqh"><h2>TRUNG TÂM TIẾP NHẬN</h2><span class="tm">'+(K[HQ.kind]||'SOS')+' · '+(((HQ.closed?HQ.t0+HQ.total*1000:now)-HQ.t0)/1000).toFixed(0)+' giây</span></div><ol>';
+    HQS.forEach((s,i)=>{const d=HQ.st[i],cur=!HQ.closed&&i===HQ.i,cls=d?(d.s==='done'?'done':'late'):cur?'cur':'todo';
+      const left=cur&&s.lim?Math.max(0,s.lim-(now-HQ.t[i])/1000).toFixed(0)+'s':'';
+      h+='<li class="'+cls+'"><span class="n">'+s.n+'</span>'+(d?'<span class="tm">'+(d.s==='done'?'xong ':'quá hạn ')+d.t.toFixed(0)+'s</span>':cur?'<span class="tm">'+left+'</span>'+(s.b?'<button class="b go" data-hq="1">'+s.b+'</button>':''):'')+'</li>';});
+    h+='</ol>';}
+  else h='<div class="hqh"><h2>TRUNG TÂM TIẾP NHẬN</h2><span class="tm">Chưa có ca SOS</span></div>';
+  if(S&&S.drive&&S.stat&&(S.arrived||(HQ&&HQ.closed))){const a=S.stat;h+='<table><tr><td>Tốc độ tối đa</td><td>'+Math.round(a.maxv*1.6)+' km/h</td></tr><tr><td>Ổ gà sa phải</td><td>'+a.pot+'</td></tr><tr><td>Rung vượt ngưỡng nhưng chip bỏ qua</td><td>'+a.soft+'</td></tr><tr><td>Lần chip hỏi “Bạn ổn chứ?”</td><td>'+a.ask+'</td></tr><tr><td>Từ lúc người lạ áp sát đến lúc SOS</td><td>'+(a.sosAfter==null?'—':a.sosAfter.toFixed(0)+' giây')+'</td></tr></table>';}
+  if(h!==HQsig){HQsig=h;el.innerHTML=h;}}
+setInterval(hqTick,250);
+
+/* ===== 14. CÁC TRƯỜNG HỢP ===== */
+async function boot(route){
+  setCam('chase');
+  setU('home');S.route='A';banner('Khởi hành: mở app, chọn điểm đến “Nhà”, bật cho phép Mẹ Lan (người thân) xem dữ liệu.');
+  await userAct('toroutes',2300);setU('routes');
+  if(route==='B'){banner('App đề xuất tuyến A (sáng đèn). Hôm nay Mai chọn tuyến B ngắn hơn nhưng vắng, ít đèn.','warn');await sleep(2300);S.route='B';renderU();}
+  else banner('App đề xuất tuyến A: sáng đèn, đông dân cư, kèm giờ dự kiến đến nơi.');
+  await userAct('start',2300);startTrip();
+}
+async function th1(){
+  setSteps(['Khởi hành','Ước tính & đếm ngược','Đi đường','Tới đích đúng hẹn','Tự động báo người thân']);step(0);
+  await boot('A');step(1);banner('App ước tính giờ đến, gửi qua chip; chip bắt đầu đếm ngược (xem đồng hồ ở app và HUD).');await sleep(1800);
+  step(2);banner('Đang đi trên tuyến A sáng đèn. Chip và điện thoại gửi GPS, vận tốc, rung chấn lên Cloud mỗi giây. Mẹ Lan xem trực tiếp.');
+  await until(()=>S.s>RT.A.len-95);step(3);banner('Sắp tới Nhà: GPS khớp vùng an toàn, vẫn còn trước mốc giờ dự kiến.');
+  await until(()=>S.arrived);step(4);await userAct('confirm',2600,()=>doAct('confirm'));
+  banner('Hoàn tất: đến đúng hẹn, hệ thống tự báo “Đã về an toàn” cho Mẹ Lan và ngắt phiên theo dõi.','ok');step(5);
+}
+async function th2a(){
+  setSteps(['Khởi hành','Ước tính & đếm ngược','Về trễ (quá độ)','An toàn → nhấn nút 2 lần','Gia hạn 15 phút, báo người thân']);step(0);
+  await boot('A');step(1);S.jam=true;S.stopAt=JAM-18;banner('Đang đi trên tuyến A. Phía trước sắp có kẹt xe...');
+  await until(()=>S.s>JAM-30&&S.speed<.5);banner('Kẹt xe: Mai phải dừng lại, chắc chắn sẽ về trễ so với dự kiến. (Đang tua nhanh thời gian chờ)','warn');
+  S.boost=14;await until(()=>S.overdue);S.boost=1;step(2);
+  banner('Quá giờ dự kiến: app báo “quá độ”, chip sáng đèn vàng. Mai thấy mình AN TOÀN → nhấn nút chip 2 lần để gia hạn.','warn');
+  await userAct('dbl',3600,()=>onDbl());step(3);await sleep(1300);step(4);S.stopAt=null;S.jam=false;
+  banner('Đã gia hạn 15 phút và báo cho Mẹ Lan. Xe đi tiếp về nhà.','ok');
+  await until(()=>S.arrived);await userAct('confirm',2600,()=>doAct('confirm'));banner('Hoàn tất: về trễ nhưng an toàn, nhấn đúp để gia hạn nên không phát SOS.','ok');
+}
+async function th2b(){
+  setSteps(['Khởi hành','Ước tính & đếm ngược','Về trễ (quá độ)','Có kẻ lạ áp sát: KHÔNG an toàn','Giữ nút 3 giây → SOS']);step(0);
+  await boot('A');step(1);S.jam=true;S.stopAt=JAM-18;banner('Đang đi trên tuyến A. Phía trước sắp có kẹt xe...');
+  await until(()=>S.s>JAM-30&&S.speed<.5);banner('Kẹt xe: Mai bị kẹt lại, sắp quá giờ dự kiến. (Đang tua nhanh thời gian chờ)','warn');
+  S.boost=14;await until(()=>S.overdue);S.boost=1;step(2);
+  S.thief={mode:'follow',s:S.s-60,lat:0};setCam('act');
+  banner('Quá giờ, chip sáng đèn vàng. Lúc này có người lạ đến sát xe → Mai thấy KHÔNG an toàn nên KHÔNG nhấn đúp.','bad');
+  await until(()=>S.s-S.thief.s<=27);S.thief.mode='close';step(3,true);await sleep(900);
+  banner('Hãy nhấn GIỮ nút chip 3 giây như bình thường để gửi SOS im lặng.','bad');
+  await userAct('hold',1800,()=>startHold(true));step(4,true);
+  await sleep(3500);S.thief.mode='stay';
+  banner('Hoàn tất: về trễ + không an toàn → giữ nút 3 giây, SOS im lặng đã gửi cho Mẹ Lan.','ok');
+}
+async function th3a(){
+  setSteps(['Khởi hành','Qua nắp cống (rung nhẹ)','Bị áp sát','Giữ nút 3 giây','SMS tới người thân']);step(0);
+  await boot('B');step(1);banner('Tuyến B vắng. Phía trước có một nắp cống nhô lên giữa đường...');
+  await until(()=>S.s>MAN-40);setCam('side');banner('Xe giảm tốc nhưng vẫn cán lên nắp cống... (nhìn bánh xe và thân xe nảy lên)','warn');
+  await until(()=>S.s>MAN+2);banner('Xe nảy giật khi cán qua nắp cống: rung ~2 g nhưng DƯỚI ngưỡng 2.5 g → hệ thống lọc bỏ, KHÔNG báo động.','ok');
+  await until(()=>S.s>MAN+18);setCam('chase');
+  await until(()=>S.s>ATT-110);S.thief={mode:'follow',s:S.s-70,lat:0};setCam('act');step(2);banner('Một xe lạ bám đuôi trên đoạn đường vắng.','warn');
+  await until(()=>S.s-S.thief.s<=27);S.thief.mode='close';banner('Kẻ lạ áp sát bên cạnh nhưng chưa va chạm nên rung chấn vẫn thấp → hệ thống không tự báo. Hãy nhấn giữ nút trên chip 3 giây.','warn');step(3);
+  await sleep(1200);
+  await userAct('hold',1800,()=>startHold(true));step(4,true);
+  await sleep(3500);S.cruise=false;S.target=0;S.thief.mode='stay';
+  banner('Hoàn tất: SOS im lặng đã gửi. Xe không còi/đèn; Mẹ Lan nhận chuông lớn, vị trí trực tiếp, trạm cứu hộ gần nhất.','ok');
+}
+async function th3b(){
+  setSteps(['Khởi hành','Bị áp sát','Bị quật ngã (rung vượt ngưỡng)','Hỏi “Bạn ổn chứ?” 30 giây','SOS tự động']);step(0);
+  await boot('B');step(1);banner('Tuyến B vắng, ít đèn...');
+  await until(()=>S.s>ATT-110);S.thief={mode:'follow',s:S.s-70,lat:0};setCam('act');banner('Một xe lạ bám đuôi.','warn');
+  await until(()=>S.s-S.thief.s<=27);await sleep(500);banner('Kẻ lạ tăng ga vọt lên song song bên trái xe của Mai...','warn');S.thief.mode='attack';step(2,true);
+  await until(()=>S.thief.mode==='kick');banner('Hắn lạng sang, đạp/đâm thẳng vào xe của Mai!','bad');
+  await until(()=>S.fall>0);await sleep(400);step(3);
+  banner('Xe bị quật ngã, rung chấn vượt ngưỡng → app rung mạnh hỏi “Bạn ổn chứ?” 30 giây. Người lái bị ngã, không bấm kịp.','bad');
+  await until(()=>!!S.ask||!!S.sos,10000);await until(()=>!!S.sos||!S.ask);
+  if(S.sos){step(4,true);await sleep(2500);banner('Hoàn tất: không ai bấm “Tôi an toàn” nên hệ thống tự gửi SOS kèm tọa độ.','ok');}
+  else banner('Người lái bấm “Tôi an toàn” kịp: không gửi SOS.','ok');
+}
+const CASES=[
+ {id:'th1',t:'Về đúng giờ',s:'Lộ trình an toàn, tới đích đúng hẹn',fn:th1,d:'Khởi hành, ước tính thời gian, đếm ngược, tới đích trước mốc giờ, hệ thống tự báo “Đã về an toàn” và ngắt phiên theo dõi.'},
+ {id:'th2a',t:'Kẹt xe, trễ nhưng ổn',s:'Về trễ nhưng ổn → nhấn nút 2 lần',fn:th2a,d:'Kẹt xe làm quá mốc dự kiến: app báo quá độ, chip sáng đèn vàng. Nếu người lái an toàn thì nhấn nút chip 2 lần để gia hạn 15 phút, người thân được báo.'},
+ {id:'th2b',t:'Trễ giờ, bị áp sát',s:'Về trễ + bị áp sát → giữ nút 3 giây',fn:th2b,d:'Quá giờ và có người lạ áp sát. Người lái không nhấn đúp mà giữ nút chip 3 giây như bình thường để gửi SOS im lặng.'},
+ {id:'th3a',t:'Qua nắp cống, bị áp sát',s:'Qua nắp cống rồi bị áp sát → bấm giữ chip',fn:th3a,d:'Xe qua nắp cống rung giật nhưng dưới ngưỡng nên không báo. Khi bị áp sát, người lái nhấn giữ chip 3 giây để gửi SOS im lặng.'},
+ {id:'th3b',t:'Bị quật ngã',s:'Bị quật ngã → SOS tự động',fn:th3b,d:'Kẻ xấu quật ngã xe: rung chấn vượt ngưỡng, app hỏi “Bạn ổn chứ?” 30 giây, không phản hồi thì tự gửi SOS.'},
+ {id:'th4a',t:'Chip bị đập vỡ',s:'Chip bị đập vỡ, mất kết nối sau va đập → Fail-Safe',fn:th4a,d:'Kẻ xấu giật điện thoại, quật ngã và đập vỡ chip. Máy chủ thấy mất tín hiệu ngay sau cú rung rất mạnh nên tự gửi SOS kèm vị trí, giờ và độ rung cuối.'},
+ {id:'th4b',t:'Tạm mất sóng trong hầm',s:'Vào hầm chui, xe êm → KHÔNG báo SOS',fn:th4b,d:'Xe qua hầm chui mất sóng 4G. Rung chấn cuối êm nên máy chủ chỉ coi là tạm mất sóng, không báo nhầm; ra khỏi hầm chip gửi bù dữ liệu.'},
+ {id:'th5',t:'Báo giả rồi bấm hụt',s:'Dựng xe mạnh gây báo giả; bấm SOS nhưng nhả sớm → không gửi',fn:th5,d:'Dựng chân chống mạnh làm chip rung vượt ngưỡng và hỏi thăm (báo giả), người lái bấm “Tôi an toàn”. Sau đó người lái run tay, nhả nút SOS trước 3 giây nên SOS không được gửi; phải giữ lại đủ 3 giây. Đây là giới hạn của thiết kế chống bấm nhầm.'}];
+function renderCaseCtl(){
+  $('ctl').innerHTML='<h2>CHỌN TRƯỜNG HỢP</h2><div class="cases">'+CASES.map(c=>'<button class="case'+(c.id===curCase?' on':'')+'" data-case="'+c.id+'"'+(c.later?' disabled style="opacity:.45"':'')+'><b>'+c.t+'</b><span>'+c.s+'</span></button>').join('')+'</div>'+
+   '<div class="casebar"><button class="b go" id="btnRun">▶ Chạy lại</button><label class="snd"><input type="checkbox" id="auto"'+(autoFlag?' checked':'')+'> Tự động thao tác</label></div>'+
+   '<p class="casedesc">'+(curCase?CASES.filter(c=>c.id===curCase)[0].d:'Chọn một trường hợp ở trên. Mẹo: bỏ chọn “Tự động thao tác” để tự nhấn giữ chip 3 giây, nhấn đúp chip, hoặc bấm “Tôi an toàn”.')+'</p>';
+}
+function resetAll(){cancelAll();const rd=S.rdisp;S=fresh();S.rdisp=0;$('log').innerHTML='<div><span class="t">--</span>Chờ bắt đầu.</div>';$('rSos').classList.remove('show');$('rSos').innerHTML='';
+  $('chipTxt').textContent='Nhấn giữ 3 giây = SOS im lặng';$('steps').innerHTML='';banner('Chọn một trường hợp ở trên để bắt đầu.');$('btnFF').textContent='Tua nhanh đếm ngược';paused=false;$('btnPause').textContent='Tạm dừng';
+  hideStage();stageRes=null;if(R3)R3.started=false;renderU();renderR();hl();}
+function runCase(id){resetAll();curCase=id;renderCtl();run(CASES.filter(c=>c.id===id)[0].fn);}
+
+/* ===== 15. SỰ KIỆN & KHỞI ĐỘNG ===== */
+function doAct(a,el){
+  if(a==='dest'){S.dest=el.dataset.v;renderU();}
+  else if(a==='allow'){S.allow=!S.allow;renderU();}
+  else if(a==='toroutes'){if(!perform('toroutes'))setU('routes');}
+  else if(a==='pick'){S.route=el.dataset.v;renderU();}
+  else if(a==='start'){if(!perform('start')&&!S.trip&&!S.arrived)startTrip();}
+  else if(a==='extend')extend();
+  else if(a==='imok')imOk();
+  else if(a==='confirm'){S.confirmed=true;renderU();perform('confirm');}
+  else if(a==='stage'){hideStage();perform('stage');}
+  else if(a==='stagego'){if(stageRes){const r=stageRes;stageRes=null;r('go');}}
+  else if(a==='stagetry'){if(stageRes){const r=stageRes;stageRes=null;r('try');}}
+  else if(a==='closeSos')closeSos();
+  else if(!authAct(a,el))perform(a);
+}
+$('uScreen').addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t)doAct(t.dataset.act,t);});
+$('rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.tab;if(S.tab==='sms')S.smsNew=0;renderR();});
+$('rSos').addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;if(t.dataset.act==='closeSos'){closeSos();return;}
+  const m={call113:'Đang gọi 113 và gửi kèm tọa độ hiện tại (mô phỏng)',callu:'Đang gọi cho Mai... (mô phỏng)',coming:'Đã báo: người thân đang trên đường tới (mô phỏng)'}[t.dataset.act];
+  const x=$('rToast');x.innerHTML='<b>Mô phỏng</b>'+m;x.style.display='block';clearTimeout(x._h);x._h=setTimeout(()=>x.style.display='none',2500);log(m);});
+$('ctl').addEventListener('click',e=>{if(jctl(e))return;const c=e.target.closest('[data-case]');if(c&&!c.disabled){runCase(c.dataset.case);return;}if(e.target.id==='btnRun'&&curCase)runCase(curCase);});
+$('ctl').addEventListener('change',e=>{if(e.target.id==='auto')autoFlag=e.target.checked;if(e.target.id==='autonext')autoNext=e.target.checked;});
+$('btnPause').onclick=()=>{paused=!paused;$('btnPause').textContent=paused?'▶ Tiếp tục':'Tạm dừng';};
+$('btnFF').onclick=()=>{S.boost=S.boost>1?1:10;$('btnFF').textContent=S.boost>1?'Đang tua nhanh (bấm để dừng)':'Tua nhanh đếm ngược';};
+$('btnReset').onclick=()=>{curCase=null;curStep=-1;resetAll();renderCtl();};
+// chip: giữ 3 giây và nhấn đúp
+const cb=$('chipbtn');let downAt=0,lastTap=0;
+cb.addEventListener('pointerdown',e=>{e.preventDefault();try{cb.setPointerCapture(e.pointerId)}catch(_){}downAt=performance.now();startHold(false);});
+const up=()=>{const n=performance.now(),short=n-downAt<420;cancelHold();if(short&&S.chip.on){if(n-lastTap<500){lastTap=0;onDbl();}else lastTap=n;}};
+cb.addEventListener('pointerup',up);cb.addEventListener('pointercancel',()=>cancelHold());cb.addEventListener('contextmenu',e=>e.preventDefault());
+// giao diện khung cảnh
+buildScene2D();const ok3d=init3D();
+$('v3d').onclick=()=>setView('3d');$('v2d').onclick=()=>setView('2d');
+document.querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('click',()=>setCam(b.dataset.cam)));
+if(!ok3d){$('v3d').disabled=true;$('v3d').title='Không tải được thư viện 3D (cần internet hoặc trình duyệt hỗ trợ WebGL)';$('v3d').textContent='Cảnh 3D (không khả dụng)';}
+const okRL=initReal();if(okRL){$('vreal').style.display='';$('vreal').onclick=()=>setView('real');document.querySelectorAll('[data-real]').forEach(b=>b.addEventListener('click',()=>{RL.manual=true;if(b.dataset.real==='follow'){RL.follow=true;RL.map.setView(placeAtLL(),16,{animate:false});}else{RL.follow=false;RL.fit();}syncRealBar();}));}
+function placeAtLL(){const r=placeAt(S.route,S.s,0);return GEO.toLL(r.x,r.y);}
+setView('3d');
+document.querySelectorAll('.mode').forEach(m=>m.addEventListener('click',()=>setMode(m.dataset.mode)));
+$('stage').addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t)doAct(t.dataset.act,t);});
+bindAuth();applyNames();renderCtl();renderU();renderR();banner('Bấm “Bắt đầu hành trình” để đi từ lúc mở hộp đến lúc về nhà.');
+setMode('drive');
+function frame(now){const dt=Math.min((now-lastT)/1000,.05)*TURBO;lastT=now;
+  if(!paused){stepWorld(dt);tickWaiters(dt*1000);}
+  update2D();update3D(dt);updateReal();updateDyn();requestAnimationFrame(frame);}
+requestAnimationFrame(t=>{lastT=t;requestAnimationFrame(frame);});
+window.__SIM={get S(){return S;},runCase:runCase,jumpTo:jumpTo,setMode:setMode,get R3(){return R3;},get VIEW(){return VIEW;}};
+
+};
+
+/* ===== KHỞI ĐỘNG: tải đường thật (nếu chọn) rồi chạy mô phỏng ===== */
+const GEO_PRESETS={hcm:{n:'TP.HCM',w:[10.7725,106.6981],h:[10.7721,106.6602]},hn:{n:'Hà Nội',w:[21.0285,105.8522],h:[21.0054,105.8430]}};
+function parseLL(s){const m=String(s||'').split(/[,\s]+/).filter(Boolean).map(Number);return m.length>=2&&isFinite(m[0])&&isFinite(m[1])?[m[0],m[1]]:null;}
+async function osrm(pts){
+  const url='https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p[1]+','+p[0]).join(';')+'?alternatives=true&overview=full&geometries=geojson';
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),9000);
+  try{const r=await fetch(url,{signal:ctl.signal});const j=await r.json();if(!j.routes||!j.routes.length)throw new Error('Không tìm thấy đường');return j.routes;}finally{clearTimeout(to);}
+}
+async function loadGeo(){
+  const q=new URLSearchParams(location.search),g=q.get('geo');if(!g)return null;
+  let W,H;if(g==='custom'){W=parseLL(q.get('w'));H=parseLL(q.get('h'));}else if(GEO_PRESETS[g]){W=GEO_PRESETS[g].w;H=GEO_PRESETS[g].h;}
+  if(!W||!H)throw new Error('Tọa độ không hợp lệ');
+  let rs=await osrm([W,H]);
+  if(rs.length<2){ // chỉ có 1 tuyến: ép đi vòng qua một điểm lệch khỏi đường chính
+    const c=rs[0].geometry.coordinates,m=c[c.length>>1],dx=c[c.length-1][0]-c[0][0],dy=c[c.length-1][1]-c[0][1],n=Math.hypot(dx,dy)||1;
+    const via=[m[1]+dx/n*0.0065,m[0]-dy/n*0.0065];
+    try{const alt=await osrm([W,via,H]);rs=[rs[0],alt[0]];}catch(e){throw new Error('Chỉ có 1 tuyến cho hai điểm này');}
+  }
+  rs=rs.slice().sort((a,b)=>a.distance-b.distance);
+  const rb=rs[0],ra=rs[rs.length-1];
+  const lists={A:ra.geometry.coordinates,B:rb.geometry.coordinates};
+  const all=lists.A.concat(lists.B),lat0=all.reduce((s,p)=>s+p[1],0)/all.length,lng0=all[0][0];
+  const kx=111320*Math.cos(lat0*Math.PI/180),ky=110574;
+  const mxy=p=>[(p[0]-lng0)*kx,(p[1]-lat0)*ky];
+  const M=all.map(mxy),minx=Math.min(...M.map(p=>p[0])),maxx=Math.max(...M.map(p=>p[0])),miny=Math.min(...M.map(p=>p[1])),maxy=Math.max(...M.map(p=>p[1]));
+  const bw=Math.max(maxx-minx,1),bh=Math.max(maxy-miny,1),X0=70,X1=735,Y0=100,Y1=440;
+  const mpu=Math.max(8,bw/(X1-X0),bh/(Y1-Y0)),cx=((X1-X0)-bw/mpu)/2,cy=((Y1-Y0)-bh/mpu)/2;
+  const toXY=p=>{const m=mxy(p);return [X0+cx+(m[0]-minx)/mpu, Y1-cy-(m[1]-miny)/mpu];};
+  const toLL=(x,y)=>{const mx=(x-X0-cx)*mpu+minx,my=(Y1-cy-y)*mpu+miny;return [lat0+my/ky,lng0+mx/kx];};
+  const build=k=>{const pts=[];let cum=0,last=null;
+    lists[k].forEach((p,i)=>{const a=toXY(p);if(last&&Math.hypot(a[0]-last[0],a[1]-last[1])<1.2&&i<lists[k].length-1)return;if(last)cum+=Math.hypot(a[0]-last[0],a[1]-last[1]);pts.push([a[0],a[1],cum]);last=a;});
+    return {pts:pts,len:cum,d:'M'+pts.filter((p,i)=>i%2===0||i===pts.length-1).map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L'),ll:pts.map(p=>toLL(p[0],p[1]))};};
+  const A=build('A'),B=build('B');
+  const at=(R,f,off)=>{let i=0;const s=R.len*f;while(i<R.pts.length-2&&R.pts[i+1][2]<s)i++;const a=R.pts[i],b=R.pts[i+1],dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1;
+    return {x:clamp2(a[0]-dy/n*off,25,775),y:clamp2(a[1]+dx/n*off,25,470)};};
+  function clamp2(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+  const st=['A','B'].length&&[at(B,.22,-48),at(B,.52,52),at(B,.8,-48)];
+  const lls=A.ll.concat(B.ll);
+  return {A:A,B:B,mpu:mpu,toLL:toLL,
+    work:{x:A.pts[0][0],y:A.pts[0][1]},home:{x:A.pts[A.pts.length-1][0],y:A.pts[A.pts.length-1][1]},school:at(A,.3,60),stations:st,
+    bounds:[[Math.min(...lls.map(p=>p[0])),Math.min(...lls.map(p=>p[1]))],[Math.max(...lls.map(p=>p[0])),Math.max(...lls.map(p=>p[1]))]],
+    info:'Tuyến A '+(ra.distance/1000).toFixed(1)+' km · Tuyến B '+(rb.distance/1000).toFixed(1)+' km'};
+}
+(function(){
+  const q=new URLSearchParams(location.search),g=q.get('geo'),$g=id=>document.getElementById(id),msg=t=>{const m=$g('geoMsg');if(m)m.textContent=t;};
+  const sel=$g('geoSel');if(sel){sel.value=g&&(g==='custom'||GEO_PRESETS[g])?g:'';const cu=$g('geoCustom');const show=()=>{cu.hidden=sel.value!=='custom';};show();sel.onchange=show;
+    if(g==='custom'){$g('geoW').value=q.get('w')||'';$g('geoH').value=q.get('h')||'';}
+    $g('geoGo').onclick=()=>{const p=new URLSearchParams(location.search);p.delete('geo');p.delete('w');p.delete('h');
+      if(sel.value==='custom'){if(!parseLL($g('geoW').value)||!parseLL($g('geoH').value)){msg('Nhập dạng: 10.7725,106.6981');return;}p.set('geo','custom');p.set('w',$g('geoW').value.trim());p.set('h',$g('geoH').value.trim());}
+      else if(sel.value)p.set('geo',sel.value);
+      location.search=p.toString();};}
+  const done=()=>{const l=$g('loading');if(l)l.remove();};
+  loadGeo().then(G=>{try{window.__main(G);if(G)msg('Đã tải đường thật. '+G.info);}finally{done();}},
+    err=>{console.warn('Không tải được đường thật:',err);msg('Không tải được đường thật ('+(err&&err.message||'lỗi mạng')+'). Đang dùng sơ đồ mẫu.');try{window.__main(null);}finally{done();}});
+})();
+</script>
+</body>
+</html>
+
+</body></html>
